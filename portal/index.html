@@ -167,6 +167,49 @@
                      class="w-full rounded-xl border border-rose-border bg-white px-3.5 py-2.5 text-[13px] text-ink focus:outline-none focus:border-crimson" />
             </div>
           </div>
+
+          <div class="rounded-2xl border border-rose-border bg-pearl/70 p-3.5 space-y-3">
+            <button id="toggle-extra-btn" type="button" class="w-full flex items-center justify-between text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-crimson-deep cursor-pointer">
+              <span>Parents, Ceremonies &amp; RSVP Contacts (Auto-Filled)</span>
+              <svg id="toggle-extra-icon" class="w-4 h-4 text-crimson transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div id="extra-details-panel" class="space-y-3 pt-1 border-t border-rose-border/60">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="bf-groom-parents" class="block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted mb-1">Groom&rsquo;s Parents</label>
+                  <input id="bf-groom-parents" type="text" placeholder="e.g. Mr. Rajesh &amp; Mrs. Sunita Patle"
+                         class="w-full rounded-xl border border-rose-border bg-white px-3 py-2 text-[12.5px] text-ink focus:outline-none focus:border-crimson" />
+                </div>
+                <div>
+                  <label for="bf-bride-parents" class="block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted mb-1">Bride&rsquo;s Parents</label>
+                  <input id="bf-bride-parents" type="text" placeholder="e.g. Smt. Nisha &amp; Late Yogesh Thakur"
+                         class="w-full rounded-xl border border-rose-border bg-white px-3 py-2 text-[12.5px] text-ink focus:outline-none focus:border-crimson" />
+                </div>
+              </div>
+              <div>
+                <label for="bf-ceremonies" class="block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted mb-1">Ceremonies Schedule (1 per line: Name | Date | Time)</label>
+                <textarea id="bf-ceremonies" rows="3" placeholder="Haldi &amp; Sangeet | 29/11/2026 | 6:00 PM&#10;Vivah Muhurat | 30/11/2026 | 7:50 PM"
+                          class="w-full rounded-xl border border-rose-border bg-white px-3 py-2 text-[12px] text-ink focus:outline-none focus:border-crimson"></textarea>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <input id="bf-rsvp1-name" type="text" placeholder="RSVP Contact 1 Name"
+                       class="w-full rounded-xl border border-rose-border bg-white px-3 py-2 text-[12px] text-ink focus:outline-none focus:border-crimson" />
+                <input id="bf-rsvp1-phone" type="text" placeholder="Phone (e.g. +91 98765 43210)"
+                       class="w-full rounded-xl border border-rose-border bg-white px-3 py-2 text-[12px] text-ink focus:outline-none focus:border-crimson" />
+                <input id="bf-rsvp2-name" type="text" placeholder="RSVP Contact 2 Name"
+                       class="w-full rounded-xl border border-rose-border bg-white px-3 py-2 text-[12px] text-ink focus:outline-none focus:border-crimson" />
+                <input id="bf-rsvp2-phone" type="text" placeholder="Phone (optional)"
+                       class="w-full rounded-xl border border-rose-border bg-white px-3 py-2 text-[12px] text-ink focus:outline-none focus:border-crimson" />
+              </div>
+              <div>
+                <label for="bf-closing-family" class="block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted mb-1">Family Blessing Signature</label>
+                <input id="bf-closing-family" type="text" placeholder="e.g. The Patle &amp; Thakur Families"
+                       class="w-full rounded-xl border border-rose-border bg-white px-3 py-2 text-[12.5px] text-ink focus:outline-none focus:border-crimson" />
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Right Column: Design Picker + Music Customizer (Preset / YouTube Link / Audio Upload) -->
@@ -445,7 +488,7 @@
   <script src="../studio-engine/themes.js?v=20261127e"></script>
   <script src="../designs.js?v=20261127e"></script>
   <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
-  <script src="../studio-engine/saas-store.js?v=20261127g"></script>
+  <script src="../studio-engine/saas-store.js?v=20261128a"></script>
   <script>
     (function () {
       'use strict';
@@ -462,10 +505,19 @@
       let uploadedPdfName = '';
       let uploadedAudioUrl = '';
       let uploadedAudioName = '';
+      let extractedMeta = {};
       let pendingBuilderAction = null;
       let activePreviewInvite = null;
       let activePayInviteId = null;
       let toastTimer = null;
+
+      document.getElementById('toggle-extra-btn')?.addEventListener('click', () => {
+        const panel = document.getElementById('extra-details-panel');
+        const icon = document.getElementById('toggle-extra-icon');
+        if (!panel) return;
+        const hidden = panel.classList.toggle('hidden');
+        if (icon) icon.style.transform = hidden ? 'rotate(-90deg)' : '';
+      });
 
       function showToast(msg) {
         const el = document.getElementById('toast');
@@ -614,14 +666,35 @@
           }
 
           const parsed = store.extractInviteDetailsFromText(text);
+          extractedMeta = parsed || {};
           if (parsed.language === 'hi') setCardLanguage('hi');
           if (parsed.groom) document.getElementById('bf-groom').value = parsed.groom;
           if (parsed.bride) document.getElementById('bf-bride').value = parsed.bride;
           if (parsed.dateText) document.getElementById('bf-date').value = parsed.dateText;
           if (parsed.venue) document.getElementById('bf-venue').value = parsed.venue;
 
+          // Clear stale extra fields before populating newly scraped values
+          document.getElementById('bf-groom-parents').value = parsed.groomParents || '';
+          document.getElementById('bf-bride-parents').value = parsed.brideParents || '';
+          document.getElementById('bf-ceremonies').value = Array.isArray(parsed.ceremonies) && parsed.ceremonies.length
+            ? parsed.ceremonies.map((c) => [c.name, c.dateText, c.time].filter(Boolean).join(' | ')).join('\n')
+            : '';
+          const r1 = parsed.rsvpContacts?.[0] || {};
+          const r2 = parsed.rsvpContacts?.[1] || {};
+          document.getElementById('bf-rsvp1-name').value = r1.name || '';
+          document.getElementById('bf-rsvp1-phone').value = r1.phone || '';
+          document.getElementById('bf-rsvp2-name').value = r2.name || '';
+          document.getElementById('bf-rsvp2-phone').value = r2.phone || '';
+          document.getElementById('bf-closing-family').value = parsed.closingFamily || '';
+
+          if (parsed.groomParents || parsed.brideParents || (parsed.ceremonies && parsed.ceremonies.length) || parsed.closingFamily) {
+            document.getElementById('extra-details-panel')?.classList.remove('hidden');
+            const ic = document.getElementById('toggle-extra-icon');
+            if (ic) ic.style.transform = '';
+          }
+
           statusEl.textContent = parsed.groom || parsed.bride || parsed.dateText
-            ? 'Details extracted! Review or adjust below before preview.'
+            ? 'All card details extracted! Review or adjust below before preview.'
             : 'Card attached! Confirm couple details below to preview.';
         } catch (err) {
           statusEl.textContent = 'File attached! Confirm couple details below to preview.';
@@ -735,6 +808,21 @@
           musicLabel = uploadedAudioName ? `Uploaded (${uploadedAudioName})` : 'Uploaded Audio';
         }
 
+        const venueVal = document.getElementById('bf-venue').value.trim();
+        const cerLines = (document.getElementById('bf-ceremonies')?.value || '')
+          .split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const ceremonies = cerLines.map((ln) => {
+          const parts = ln.split('|').map((s) => s.trim());
+          return { name: parts[0] || ln, dateText: parts[1] || '', time: parts[2] || '', venue: venueVal };
+        });
+        const rsvpContacts = [];
+        const r1n = document.getElementById('bf-rsvp1-name')?.value.trim();
+        const r1p = document.getElementById('bf-rsvp1-phone')?.value.trim();
+        const r2n = document.getElementById('bf-rsvp2-name')?.value.trim();
+        const r2p = document.getElementById('bf-rsvp2-phone')?.value.trim();
+        if (r1n && r1p) rsvpContacts.push({ name: r1n, phone: r1p });
+        if (r2n && r2p) rsvpContacts.push({ name: r2n, phone: r2p });
+
         const draft = store.createDraftInvite({
           ownerId: sess.id,
           ownerRole: sess.role,
@@ -743,7 +831,15 @@
           groom: document.getElementById('bf-groom').value.trim(),
           bride: document.getElementById('bf-bride').value.trim(),
           dateText: document.getElementById('bf-date').value.trim(),
-          venue: document.getElementById('bf-venue').value.trim(),
+          venue: venueVal,
+          groomParents: document.getElementById('bf-groom-parents')?.value.trim() || '',
+          brideParents: document.getElementById('bf-bride-parents')?.value.trim() || '',
+          ceremonies,
+          rsvpContacts,
+          receptionDate: extractedMeta.receptionDate || '',
+          receptionTime: extractedMeta.receptionTime || '',
+          receptionVenue: extractedMeta.receptionVenue || venueVal,
+          closingFamily: document.getElementById('bf-closing-family')?.value.trim() || '',
           pdfName: uploadedPdfName,
           pdfFile: document.getElementById('bf-pdf')?.files?.[0] || null,
           musicType: musicMode,

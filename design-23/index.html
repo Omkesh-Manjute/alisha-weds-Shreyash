@@ -675,7 +675,7 @@
   </main>
 
   <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
-  <script src="../studio-engine/saas-store.js?v=20261127f"></script>
+  <script src="../studio-engine/saas-store.js?v=20261128a"></script>
   <script>
     (function () {
       'use strict';
@@ -702,33 +702,133 @@
 
       function applyCustomInvite(inv) {
         if (!inv) return;
+        window.__D23_ACTIVE_INVITE__ = inv;
+        const saas = window.ROYAL_SAAS;
+        const isHindi = Boolean(saas?.isHindiInvite(inv));
         document.title = `${inv.groom} & ${inv.bride} — Royal E-Invites`;
         const shortPair = `${inv.groom.split(' ')[0]} & ${inv.bride.split(' ')[0]}`;
         document.querySelectorAll('p').forEach((p) => {
           if (p.textContent.trim() === 'Rohan & Ishita') p.textContent = shortPair;
         });
+
         const h1 = document.querySelector('h1.font-script');
         const h2 = document.querySelector('h2.font-script');
         if (h1) h1.textContent = inv.groom;
         if (h2) h2.textContent = inv.bride;
+
+        // Parents
+        if (h1?.nextElementSibling) {
+          if (inv.groomParents) {
+            h1.nextElementSibling.textContent = (isHindi ? 'सुपुत्र: ' : 'S/o ') + inv.groomParents;
+            h1.nextElementSibling.style.display = '';
+          } else {
+            h1.nextElementSibling.style.display = 'none';
+          }
+        }
+        if (h2?.nextElementSibling) {
+          if (inv.brideParents) {
+            h2.nextElementSibling.textContent = (isHindi ? 'सुपुत्री: ' : 'D/o ') + inv.brideParents;
+            h2.nextElementSibling.style.display = '';
+          } else {
+            h2.nextElementSibling.style.display = 'none';
+          }
+        }
+
+        // Date + Countdown
+        const parsedDate = saas?.parseInviteDate?.(inv.dateText);
+        if (parsedDate) {
+          window.__D23_TARGET_DATE__ = parsedDate.getTime();
+          window.__D23_PARSED_DATE__ = parsedDate;
+          if (typeof updateCountdown === 'function') updateCountdown();
+        }
         const dateCard = document.querySelector('#date-reveal-box');
         if (dateCard && inv.dateText) {
+          const wkEl = dateCard.querySelector('.text-zari');
           const dayEl = dateCard.querySelector('.text-5xl');
           const monthEl = dateCard.querySelector('.text-2xl');
           const subVenue = dateCard.querySelector('.text-peacock');
-          const m = inv.dateText.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+\s+\d{4})/i);
-          if (m && dayEl && monthEl) {
-            dayEl.textContent = m[1];
-            monthEl.textContent = m[2];
+          if (parsedDate && dayEl && monthEl) {
+            const mNames = isHindi
+              ? ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर']
+              : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const dNames = isHindi
+              ? ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार']
+              : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            if (wkEl) wkEl.textContent = dNames[parsedDate.getDay()];
+            dayEl.textContent = parsedDate.getDate();
+            monthEl.textContent = `${mNames[parsedDate.getMonth()]} ${parsedDate.getFullYear()}`;
           } else if (monthEl) {
+            if (dayEl) dayEl.textContent = '';
             monthEl.textContent = inv.dateText;
           }
           if (subVenue && inv.venue) {
-            subVenue.textContent = `Celebrations • ${inv.venue}`;
+            subVenue.textContent = `${inv.receptionTime || (isHindi ? 'शुभ विवाह' : 'Celebrations')} • ${inv.venue}`;
           }
         }
-        if (window.ROYAL_SAAS?.isHindiInvite(inv)) {
-          window.ROYAL_SAAS.ensureHindiFonts();
+
+        // Location & Map
+        const venue = inv.venue || '';
+        if (venue) {
+          const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(venue)}`;
+          const embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(venue)}&output=embed`;
+          document.querySelectorAll('a[href*="maps.google.com"]').forEach((a) => { a.href = mapsUrl; });
+          const locFrame = document.querySelector('iframe[title*="Google Map"]');
+          if (locFrame) { locFrame.src = embedUrl; locFrame.title = `Google Map of ${venue}`; }
+          const vParts = venue.split(',').map((s) => s.trim()).filter(Boolean);
+          const vH3 = document.querySelector('h3.font-display.text-lg');
+          if (vH3) vH3.textContent = vParts[0] || venue;
+          if (vH3?.nextElementSibling) vH3.nextElementSibling.textContent = venue;
+          document.querySelectorAll('p').forEach((p) => {
+            if (p.textContent.trim() === 'Fateh Prakash Palace') p.textContent = vParts[0] || venue;
+          });
+          document.querySelectorAll('span').forEach((sp) => {
+            if (sp.textContent.trim() === 'Udaipur') sp.textContent = vParts[vParts.length - 1] || '';
+            if (sp.textContent.trim() === 'City Palace Complex, Lake Pichola') sp.textContent = venue;
+          });
+          const copyBtn = document.getElementById('copy-addr-btn');
+          if (copyBtn) copyBtn.dataset.address = venue;
+        }
+
+        // Ceremonies list
+        if (inv.ceremonies && inv.ceremonies.length && typeof window.__D23_SET_EVENTS__ === 'function') {
+          const fallbackImgs = [
+            '../assets/functions/func-mata.jpg', '../assets/functions/func-haldi.jpg',
+            '../assets/functions/func-mehendi.jpg', '../assets/functions/func-sangeet.jpg',
+            '../assets/functions/func-ghat.jpg', '../assets/functions/func-pheras.jpg'
+          ];
+          window.__D23_SET_EVENTS__(inv.ceremonies.map((c, idx) => ({
+            day: String(idx),
+            name: c.name,
+            date: c.dateText || inv.dateText,
+            time: c.time || (isHindi ? 'शुभ वेला' : 'All Day'),
+            place: c.venue || venue,
+            dress: c.dresscode || (isHindi ? 'पारंपरिक परिधान' : 'Festive Indian Attire'),
+            img: fallbackImgs[idx % fallbackImgs.length]
+          })));
+        }
+
+        // Reception Card
+        const recSec = document.querySelector('.bg-rajadark.text-sandstone');
+        if (recSec && (inv.receptionDate || inv.dateText)) {
+          const recD = saas?.parseInviteDate?.(inv.receptionDate || inv.dateText);
+          const recDateP = recSec.querySelector('.font-serif.italic.text-xl');
+          if (recDateP) recDateP.textContent = (recD && saas?.formatInviteDateLong?.(recD, isHindi)) || inv.receptionDate || inv.dateText;
+          const timeP = recDateP?.nextElementSibling;
+          if (timeP) timeP.textContent = `${inv.receptionTime || '8:00 PM onwards'} • ${isHindi ? 'स्नेहभोज एवं समारोह' : 'Royal Dinner & Folk Gala'}`;
+          const placeP = timeP?.nextElementSibling;
+          if (placeP && venue) placeP.textContent = venue;
+        }
+
+        // Closing family
+        document.querySelectorAll('p').forEach((p) => {
+          if (p.textContent.includes('Verma & Kapoor Families')) {
+            const fam = inv.closingFamily || (isHindi ? `${inv.groom} एवं ${inv.bride} परिवार` : `${inv.groom.split(' ').pop()} & ${inv.bride.split(' ').pop()} Families`);
+            p.textContent = isHindi ? `सस्नेह, ${fam}` : `With Love, ${fam}`;
+          }
+        });
+
+        if (isHindi) {
+          saas.ensureHindiFonts();
           document.documentElement.lang = 'hi';
           if (h1) h1.style.fontFamily = '"Noto Serif Devanagari", serif';
           if (h2) h2.style.fontFamily = '"Noto Serif Devanagari", serif';
@@ -736,25 +836,21 @@
             'Together With Their Families': 'सपरिवार स्नेह निमंत्रण',
             'Save the Date': 'तारीख सुरक्षित रखें',
             'Tap Palace Gate to Enter': 'प्रवेश के लिए द्वार स्पर्श करें',
-            'Will You Join Us?': 'क्या आप पधारेंगे?',
+            'Royal Celebrations': 'वैवाहिक कार्यक्रम',
+            'How to Reach': 'कैसे पहुँचें',
+            'Will You Grace Us?': 'क्या आप पधारेंगे?',
             'Attending': 'सहर्ष पधारेंगे',
             'Sending Blessings': 'सस्नेह शुभकामनाएं'
           };
           document.querySelectorAll('h2, p, span, button').forEach((node) => {
+            if (node.children.length > 0 && node.tagName !== 'P') return;
             const t = node.textContent.trim();
             if (repl[t]) node.textContent = repl[t];
           });
+          document.querySelectorAll('[class*="tracking-"]').forEach((el) => { el.style.letterSpacing = 'normal'; });
           const rsvpInp = document.getElementById('rsvp-name');
           if (rsvpInp) rsvpInp.placeholder = 'आपका शुभ नाम';
         }
-      }
-
-      if (activeInvite) {
-        applyCustomInvite(activeInvite);
-      } else if (inviteParam && window.ROYAL_SAAS?.fetchInviteByIdAsync) {
-        window.ROYAL_SAAS.fetchInviteByIdAsync(inviteParam).then((inv) => {
-          if (inv) applyCustomInvite(inv);
-        });
       }
 
       let toastTimer = null;
@@ -981,7 +1077,8 @@
 
       const targetTime = new Date('2027-02-12T22:30:00+05:30').getTime();
       function updateCountdown() {
-        const diff = Math.max(0, targetTime - Date.now());
+        const effTarget = window.__D23_TARGET_DATE__ || targetTime;
+        const diff = Math.max(0, effTarget - Date.now());
         document.getElementById('cd-d').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
         document.getElementById('cd-h').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
         document.getElementById('cd-m').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
@@ -1001,17 +1098,27 @@
       try { if (localStorage.getItem(CAL_KEY) === '1') markCalSaved(); } catch (e) {}
 
       calBtn?.addEventListener('click', () => {
-        const title = 'Rohan & Ishita Royal Udaipur Wedding';
-        const location = 'Fateh Prakash Palace, City Palace Complex, Lake Pichola, Udaipur 313001';
-        const description = 'Royal wedding celebrations of Rohan Verma & Ishita Kapoor at Fateh Prakash Palace, Udaipur.';
-        const beginMs = Date.UTC(2027, 1, 12, 17, 0, 0);
-        const endMs = Date.UTC(2027, 1, 13, 18, 0, 0);
+        const cur = window.__D23_ACTIVE_INVITE__;
+        const pair = cur ? `${cur.groom} & ${cur.bride}` : 'Rohan & Ishita';
+        const title = `${pair} Wedding Celebrations`;
+        const location = (cur && cur.venue) ? cur.venue : 'Fateh Prakash Palace, City Palace Complex, Lake Pichola, Udaipur 313001';
+        const description = cur
+          ? `Wedding celebrations of ${cur.groom} & ${cur.bride} on ${cur.dateText} at ${location}.`
+          : 'Royal wedding celebrations of Rohan Verma & Ishita Kapoor at Fateh Prakash Palace, Udaipur.';
+        const baseDt = window.__D23_PARSED_DATE__ || new Date(2027, 1, 12, 17, 0, 0);
+        const beginMs = Date.UTC(baseDt.getFullYear(), baseDt.getMonth(), baseDt.getDate(), 5, 30, 0);
+        const endMs = beginMs + 36 * 3600 * 1000;
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const fmtIcs = (ms) => {
+          const u = new Date(ms);
+          return `${u.getUTCFullYear()}${pad2(u.getUTCMonth() + 1)}${pad2(u.getUTCDate())}T${pad2(u.getUTCHours())}${pad2(u.getUTCMinutes())}00Z`;
+        };
         const ics = [
           'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Royal E-Invites//Rajputana Haveli//EN',
           'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-          'UID:rohan-ishita-haveli-20270212@royaleinvites',
-          'DTSTAMP:20261127T100000Z',
-          'DTSTART:20270212T170000Z', 'DTEND:20270213T180000Z',
+          `UID:${(cur?.id || 'rohan-ishita-haveli-20270212')}@royaleinvites`,
+          `DTSTAMP:${fmtIcs(Date.now())}`,
+          `DTSTART:${fmtIcs(beginMs)}`, `DTEND:${fmtIcs(endMs)}`,
           `SUMMARY:${title}`, `DESCRIPTION:${description}`, `LOCATION:${location}`,
           'STATUS:CONFIRMED', 'END:VEVENT', 'END:VCALENDAR'
         ].join('\r\n');
@@ -1127,11 +1234,41 @@
         });
       });
 
+      window.__D23_SET_EVENTS__ = (customList) => {
+        events.splice(0, events.length, ...customList);
+        const tabsWrap = document.getElementById('fest-tabs');
+        if (tabsWrap) {
+          tabsWrap.innerHTML = `<button type="button" data-day="all" class="fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-raja text-white cursor-pointer">All</button>` +
+            events.map((ev, i) => `<button type="button" data-day="${i}" class="fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border border-zari bg-white text-raja cursor-pointer">${ev.date}</button>`).join('');
+          tabsWrap.querySelectorAll('.fest-tab').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              activeDay = btn.dataset.day;
+              tabsWrap.querySelectorAll('.fest-tab').forEach((b) => {
+                const on = b.dataset.day === activeDay;
+                b.className = on
+                  ? 'fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-raja text-white cursor-pointer'
+                  : 'fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border border-zari bg-white text-raja cursor-pointer';
+              });
+              renderEvents();
+            });
+          });
+        }
+        activeDay = 'all';
+        renderEvents();
+      };
+      if (activeInvite) {
+        applyCustomInvite(activeInvite);
+      } else if (inviteParam && window.ROYAL_SAAS?.fetchInviteByIdAsync) {
+        window.ROYAL_SAAS.fetchInviteByIdAsync(inviteParam).then((inv) => {
+          if (inv) applyCustomInvite(inv);
+        });
+      }
+
       /* -------------------------------------------------------------------
        * 5. COPY ADDRESS & RSVP
        * ------------------------------------------------------------------- */
       document.getElementById('copy-addr-btn')?.addEventListener('click', async () => {
-        const txt = 'Fateh Prakash Palace, City Palace Complex, Lake Pichola, Udaipur 313001';
+        const txt = document.getElementById('copy-addr-btn')?.dataset.address || 'Fateh Prakash Palace, City Palace Complex, Lake Pichola, Udaipur 313001';
         try { await navigator.clipboard.writeText(txt); } catch (e) {
           const ta = document.createElement('textarea'); ta.value = txt;
           document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();

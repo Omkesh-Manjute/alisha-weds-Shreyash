@@ -52,6 +52,16 @@ rules_version = '2';
 //   - bride: string (required, 1..120 chars)
 //   - dateText: string (required, 1..120 chars)
 //   - venue: string (required, 1..240 chars)
+//   - language: string (optional, 'en' | 'hi')
+//   - groomParents: string (optional, 0..300 chars)
+//   - brideParents: string (optional, 0..300 chars)
+//   - ceremonies: list<map> (optional, <= 20 items)
+//   - rsvpContacts: list<map> (optional, <= 10 items)
+//   - receptionDate: string (optional, 0..160 chars)
+//   - receptionTime: string (optional, 0..80 chars)
+//   - receptionVenue: string (optional, 0..240 chars)
+//   - receptionDresscode: string (optional, 0..160 chars)
+//   - closingFamily: string (optional, 0..160 chars)
 //   - pdfName: string (required, 0..255 chars)
 //   - pdfUrl: string (optional, '' or http(s) URL <= 2048 chars)
 //   - pdfStoragePath: string (optional, '' or invites/{ownerUid}/... <= 512 chars)
@@ -207,6 +217,8 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
           'id', 'ownerUid', 'ownerId', 'ownerRole', 'designId',
           'groom', 'bride', 'dateText', 'venue',
+          'groomParents', 'brideParents', 'ceremonies', 'rsvpContacts',
+          'receptionDate', 'receptionTime', 'receptionVenue', 'receptionDresscode', 'closingFamily',
           'pdfName', 'pdfUrl', 'pdfStoragePath',
           'musicType', 'musicYoutubeId', 'musicLabel', 'musicUrl', 'musicStoragePath',
           'language',
@@ -230,6 +242,15 @@ service cloud.firestore {
         validStringLength(data.bride, 1, 120) &&
         validStringLength(data.dateText, 1, 120) &&
         validStringLength(data.venue, 1, 240) &&
+        (!('groomParents' in data) || validStringLength(data.groomParents, 0, 300)) &&
+        (!('brideParents' in data) || validStringLength(data.brideParents, 0, 300)) &&
+        (!('ceremonies' in data) || (data.ceremonies is list && data.ceremonies.size() <= 20 && (data.ceremonies.size() == 0 || data.ceremonies[0] is map))) &&
+        (!('rsvpContacts' in data) || (data.rsvpContacts is list && data.rsvpContacts.size() <= 10 && (data.rsvpContacts.size() == 0 || data.rsvpContacts[0] is map))) &&
+        (!('receptionDate' in data) || validStringLength(data.receptionDate, 0, 160)) &&
+        (!('receptionTime' in data) || validStringLength(data.receptionTime, 0, 80)) &&
+        (!('receptionVenue' in data) || validStringLength(data.receptionVenue, 0, 240)) &&
+        (!('receptionDresscode' in data) || validStringLength(data.receptionDresscode, 0, 160)) &&
+        (!('closingFamily' in data) || validStringLength(data.closingFamily, 0, 160)) &&
         validStringLength(data.pdfName, 0, 255) &&
         isValidOptionalUrlOrEmpty(data, 'pdfUrl') &&
         isValidOptionalStoragePath(data, 'pdfStoragePath', 'invites', data.ownerUid) &&

@@ -77,7 +77,14 @@
   function mergeById(primary, secondary) {
     const map = new Map();
     [...(secondary || []), ...(primary || [])].forEach((item) => {
-      if (item && item.id) map.set(item.id, item);
+      if (item && item.id) {
+        const prev = map.get(item.id);
+        if (prev && prev.paid && !item.paid) {
+          map.set(item.id, { ...item, paid: true, paymentRef: prev.paymentRef, paidAt: prev.paidAt, shareToken: prev.shareToken || item.id });
+        } else {
+          map.set(item.id, item);
+        }
+      }
     });
     return Array.from(map.values()).sort((a, b) => (b.createdAt || b.submittedAt || 0) - (a.createdAt || a.submittedAt || 0));
   }
@@ -367,7 +374,7 @@
     return users[sess.id] ? { ...users[sess.id], role: 'user' } : null;
   }
 
-  function createDraftInvite({ ownerId, ownerRole, designId, language, groom, bride, dateText, venue, pdfName, pdfFile, musicType, musicYoutubeId, musicLabel, audioFile }) {
+  function createDraftInvite({ ownerId, ownerRole, designId, language, groom, bride, dateText, venue, pdfName, pdfFile, musicType, musicYoutubeId, musicLabel, audioFile, groomParents, brideParents, ceremonies, rsvpContacts, receptionDate, receptionTime, receptionVenue, receptionDresscode, closingFamily }) {
     const id = 'inv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const sess = getSession();
     const invites = readJson(KEYS.INVITES, []);
@@ -383,6 +390,15 @@
       bride: bride || 'Ishita Kapoor',
       dateText: dateText || 'Friday, 12 February 2027',
       venue: venue || 'Fateh Prakash Palace, Udaipur',
+      groomParents: groomParents || '',
+      brideParents: brideParents || '',
+      ceremonies: Array.isArray(ceremonies) ? ceremonies : [],
+      rsvpContacts: Array.isArray(rsvpContacts) ? rsvpContacts : [],
+      receptionDate: receptionDate || '',
+      receptionTime: receptionTime || '7:00 PM',
+      receptionVenue: receptionVenue || '',
+      receptionDresscode: receptionDresscode || '',
+      closingFamily: closingFamily || '',
       pdfName: pdfName || '',
       pdfUrl: '',
       musicType: musicType || 'preset',
@@ -404,7 +420,11 @@
       const cloudItem = { ...item, ownerUid: uid };
       const list = readJson(KEYS.INVITES, []);
       const idx = list.findIndex((x) => x.id === id);
-      if (idx !== -1) { list[idx] = { ...list[idx], ...cloudItem }; writeJson(KEYS.INVITES, list); }
+      if (idx !== -1) {
+        // Only patch ownerUid so an already-completed unlockInviteAfterPayment isn't clobbered with paid:false
+        list[idx] = { ...cloudItem, ...list[idx], ownerUid: uid };
+        writeJson(KEYS.INVITES, list);
+      }
       await fb.sdk.firestore.setDoc(fb.sdk.firestore.doc(fb.db, 'invites', id), cloudItem).catch(() => {});
 
       if (pdfFile || audioFile) {
@@ -646,18 +666,25 @@
       .trim();
   }
 
+  function cleanDevanagariLine(s) {
+    return String(s || '')
+      .replace(/^[£\-<>|।*•.,'"\s]+|[<>|।\-.,\s]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function extractDevanagariDetails(rawText) {
     const out = {};
     const lines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const full = lines.join('\n');
 
-    // Focus couple scan before footer/relatives blocks ("आपले विनीत", "स्वागतोत्सुक", "दर्शनाभिलाषी", "---PAGE2---")
+    // ── ZONE 1: Couple section only (before footer blocks)
     const coupleZone = full.split(/---PAGE2---|आपले\s*विनीत|आपले\s*बिनीत|स्वागतोत्सुक|दर्शनाभिलाषी/)[0] || full;
 
-    // Bride pattern: handles OCR variations like चि.सौ.कां. / चि.सो.कां. / चि. सौ. का. / आयु. / वधू
+    // ── BRIDE: चि.सौ.कां. / चि.सो.कां. / कु. / आयु. / वधू
     const bridePatterns = [
       /चि\s*\.?\s*[सश][ौोी]\s*\.?\s*[कख][ााँं]{0,2}\s*\.?\s*([\u0900-\u097F]{2,20})/,
-      /(?:वधू|कन्या|बधू)[\s\S]{0,60}?(?:चि\s*\.?\s*[सश][ौोी]\s*\.?\s*(?:[कख][ााँं]{0,2}\s*\.?)?|कु\s*\.?)\s*([\u0900-\u097F]{2,20})/,
+      /(?:वधू|वधु|कन्या|बधू)[\s\S]{0,60}?(?:चि\s*\.?\s*[सश][ौोी]\s*\.?\s*(?:[कख][ााँं]{0,2}\s*\.?)?|कु\s*\.?)\s*([\u0900-\u097F]{2,20})/,
       /आयु\s*\.?\s*([\u0900-\u097F]{2,20})/
     ];
     for (const re of bridePatterns) {
@@ -671,12 +698,12 @@
       }
     }
 
-    // Groom pattern: चि. <name> (strictly skipping सौ/सो/सी/कां bride titles and trailing honorifics)
+    // ── GROOM: चि. <name> (skipping bride-title variants)
     const groomRegex = /(?:^|[\s\n|।4])चि\s*\.\s*(?![सश][ौोी]|कां|का)([\u0900-\u097F]{2,20})/gm;
     let gm;
     while ((gm = groomRegex.exec(coupleZone)) !== null) {
       const cand = cleanDevanagariName(gm[1]);
-      if (cand && cand.length >= 2 && cand !== out.bride && !/^(?:सौ|सो|कां|का|सुपौत्र|सुपुत्र|राम|महेश)$/.test(cand)) {
+      if (cand && cand.length >= 2 && cand !== out.bride && !/^(?:सौ|सो|कां|का|सुपौत्र|सुपुत्र|राम|महेश|च)$/.test(cand)) {
         out.groom = cand;
         break;
       }
@@ -688,8 +715,6 @@
         if (cand && cand !== out.bride) out.groom = cand;
       }
     }
-
-    // Fallback "<Name> संग <Name>" or "<Name> परिणय <Name>"
     if (!out.groom || !out.bride) {
       const sang = coupleZone.match(/([\u0900-\u097F]{2,18})\s+(?:संग|परिणय|weds)\s+([\u0900-\u097F]{2,18})/);
       if (sang) {
@@ -698,30 +723,162 @@
       }
     }
 
-    // Date extraction: prioritize "विवाह मुहूर्त" date, else any दि. DD/MM/YYYY or Devanagari month
-    const muhuratMatch = full.match(/(?:विवाह\s*(?:मुहूर्त|मुहुर्त)|लग्न|शुभ\s*विवाह)[\s\S]{0,65}?([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/);
+    // ── PARENTS: explicitly map सुपुत्र/सुपौत्र -> groomParents and सुपुत्री/सुपौत्री -> brideParents
+    const suputraM = coupleZone.match(/सुपुत्र(?!ी)\s*[:;\-।.]?\s*([\u0900-\u097F\s.,]+?)(?:\n|$)/);
+    const supautraM = coupleZone.match(/सुपौत्र(?!ी)\s*[:;\-।.]?\s*([\u0900-\u097F\s.,]+?)(?:\n|$)/);
+    const suputriM = coupleZone.match(/सुपुत्री\s*[:;\-।.]?\s*([\u0900-\u097F\s.,]+?)(?:\n|$)/);
+    const supautriM = coupleZone.match(/सुपौत्री\s*[:;\-।.]?\s*([\u0900-\u097F\s.,]+?)(?:\n|$)/);
+
+    if (suputraM && /[\u0900-\u097F]{3,}/.test(suputraM[1])) {
+      out.groomParents = cleanDevanagariLine(suputraM[1]);
+    } else if (supautraM && /[\u0900-\u097F]{3,}/.test(supautraM[1])) {
+      out.groomParents = cleanDevanagariLine(supautraM[1]);
+    }
+    if (suputriM && /[\u0900-\u097F]{3,}/.test(suputriM[1])) {
+      out.brideParents = cleanDevanagariLine(suputriM[1]);
+    } else if (supautriM && /[\u0900-\u097F]{3,}/.test(supautriM[1])) {
+      out.brideParents = cleanDevanagariLine(supautriM[1]);
+    }
+
+    // Fallback parent lookup inside वर / वधु sub-blocks if OCR omitted "सुपुत्र/सुपुत्री" labels
+    if (!out.groomParents && out.groom) {
+      const groomBlock = coupleZone.split(out.groom)[1] || '';
+      const pm = groomBlock.match(/((?:सौ\.|श्रीमती|स्व\.|श्री\.)\s*[\u0900-\u097F.\s]{4,55}(?:व|एवं|&)\s*(?:सौ\.|श्रीमती|स्व\.|श्री\.)\s*[\u0900-\u097F.\s]{3,40})/);
+      if (pm) out.groomParents = cleanDevanagariLine(pm[1]);
+    }
+    if (!out.brideParents && out.bride) {
+      const brideBlock = (coupleZone.split(out.bride)[1] || '').split(/संग|वर/)[0] || '';
+      const pm = brideBlock.match(/((?:सौ\.|श्रीमती|स्व\.|श्री\.)\s*[\u0900-\u097F.\s]{4,55}(?:व|एवं|&)\s*(?:सौ\.|श्रीमती|स्व\.|श्री\.)\s*[\u0900-\u097F.\s]{3,40})/);
+      if (pm) out.brideParents = cleanDevanagariLine(pm[1]);
+    }
+
+    // ── DATE: prioritize "विवाह मुहूर्त" date
+    const muhuratMatch = full.match(/(?:विवाह\s*(?:मुहूर्त|मुहुर्त)|लग्न|शुभ\s*विवाह)[\s\S]{0,80}?([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/);
     const anyDateSlash = full.match(/(?:दि\.?|दिनांक)?\s*([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/);
     const devaMonthDate = full.match(/([०-९0-9]{1,2}\s+(?:जनवरी|फ़रवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|नवम्बर|दिसंबर)\s+[०-९0-9]{4})/);
     if (muhuratMatch) out.dateText = muhuratMatch[1].replace(/\s+/g, '');
     else if (devaMonthDate) out.dateText = devaMonthDate[1];
     else if (anyDateSlash) out.dateText = anyDateSlash[1].replace(/\s+/g, '');
 
-    // Venue extraction: lines immediately following विवाहस्थळ / बिवाहस्थळ / स्थल
+    // ── VENUE
     const venueIdx = lines.findIndex((l) => /(?:विवाह\s*स्थळ|बिवाह\s*स्थळ|विवाह\s*स्थल|बिवाहस्थळ|विवाहस्थळ)/.test(l));
     if (venueIdx !== -1) {
       const parts = [];
       for (let i = venueIdx + 1; i < Math.min(lines.length, venueIdx + 4); i++) {
-        const ln = lines[i].replace(/^[£\-<>"'\s]+|[<>|।]+$/g, '').trim();
-        if (!ln || /^(?:वरिल|वरील|आपले|स्वागत|दर्शनाभिलाषी)/.test(ln)) break;
+        const ln = cleanDevanagariLine(lines[i]);
+        if (!ln || /^(?:वरिल|वरील|आपले|स्वागत|दर्शनाभिलाषी|आपल्या)/.test(ln)) break;
         parts.push(ln.replace(/,\s*$/, ''));
         if (parts.length >= 2) break;
       }
       if (parts.length) out.venue = parts.join(', ').replace(/,\s*,/g, ',').replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
     }
     if (!out.venue) {
-      const venueLine = lines.find((l) => /(?:लॉन्स|लॅन्ड|पॅलेस|पैलेस|हॉटेल|होटल|मंगल\s*कार्यालय|गार्डन|रिसॉर्ट)/.test(l));
-      if (venueLine) out.venue = venueLine.replace(/^[>\-"\s]+/, '').replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
+      const venueLine = lines.find((l) => /(?:लॉन्स|लॅन्ड|लँड|पॅलेस|पैलेस|हॉटेल|होटल|मंगल\s*कार्यालय|गार्डन|रिसॉर्ट)/.test(l));
+      if (venueLine) out.venue = cleanDevanagariLine(venueLine).replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
     }
+
+    // ── CEREMONIES (Handles single-column & side-by-side 2-column OCR rows on Page 2)
+    const page2Raw = full.split(/---PAGE2---|(?=वैवाहिक\s*कार्यक्रम)/)[1] || full;
+    const page2 = page2Raw.split(/(?:विवाह\s*स्थळ|विवाहस्थळ|आपले\s*विनीत|दर्शनाभिलाषी)/)[0] || page2Raw;
+    const ceremonies = [];
+    const seenKeys = new Set();
+    const addCeremony = (name, dateText, time) => {
+      const cleanName = cleanDevanagariLine(name).replace(/[०-९0-9]{1,2}[\/\-][०-९0-9]{1,2}[\/\-][०-९0-9]{4}.*$/, '').trim();
+      const cleanDate = String(dateText || '').replace(/\s+/g, '');
+      if (!cleanName || cleanName.length < 3) return;
+      const key = cleanName.slice(0, 8) + '|' + cleanDate;
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      ceremonies.push({
+        name: cleanName,
+        dateText: cleanDate || out.dateText || '',
+        time: cleanDevanagariLine(time || ''),
+        venue: out.venue || ''
+      });
+    };
+
+    // 1. Mandap / Faldan / Sangeet block
+    const mandapBlock = page2.match(/(?:मंडप\s*[पुू]जन|मंडपूजन|फलदान)[\s\S]{0,120}?([०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{4})/);
+    if (mandapBlock) {
+      let titleSlice = mandapBlock[0].split(/(?:रविवार|सोमवार|मंगळवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|दि\.?\s*[०-९0-9])/)[0];
+      titleSlice = titleSlice
+        .replace(/\([A-Za-z\s]+\)/g, '')
+        .replace(/[A-Za-z]{2,}/g, '')
+        .replace(/\s+ब\s+/g, ' व ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (/फलदान/.test(titleSlice) && /बिजोरा|संगीत/.test(titleSlice)) {
+        titleSlice = titleSlice.replace(/^.*?(?:मंडप[^\s,]*|फलदान)/, (m) => /मंडप/.test(m) ? m : 'मंडपपुजन, ' + m);
+      }
+      addCeremony(titleSlice || 'मंडपपुजन, फलदान व संगीत संध्या', mandapBlock[1], '');
+    }
+
+    // 2. Vivah Muhurat + Haldi
+    const vivahBlock = page2.match(/(?:विवाह\s*(?:मुहूर्त|मुहुर्त))([\s\S]{0,160})/);
+    if (vivahBlock) {
+      const sub = vivahBlock[1];
+      const dt = sub.match(/([०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{4})/);
+      const tm = sub.match(/((?:हळदी\s*व\s*)?(?:सायं|सकाळी|दुपारी|रात्री)?\s*[०-९0-9]{1,2}[:।.][०-९0-9]{2})/);
+      addCeremony('विवाह मुहूर्त व हळदी', dt ? dt[1] : (out.dateText || ''), tm ? tm[1] : 'सायं ७:५०');
+    }
+
+    // 3. Chaumas Bidai / Vidai (prefer morning/last time on row so Vivah's evening time isn't reused)
+    const bidaiIdx = page2.search(/(?:चौमास\s*)?(?:बिदाई|विदाई)/);
+    if (bidaiIdx !== -1) {
+      const tail = page2.slice(bidaiIdx, bidaiIdx + 170);
+      const datesInTail = [...tail.matchAll(/([०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{4})/g)].map((m) => m[1]);
+      const bidaiDate = datesInTail.length >= 2 ? datesInTail[datesInTail.length - 1] : (datesInTail[0] || '');
+      const morningTm = tail.match(/((?:सकाळी|प्रातः)\s*[०-९0-9]{1,2}[:।.][०-९0-9]{2}(?:\s*वाजता)?)/);
+      const allTms = [...tail.matchAll(/((?:सकाळी|सायं|दुपारी)?\s*[०-९0-9]{1,2}[:।.][०-९0-9]{2}(?:\s*वाजता)?)/g)].map((m) => m[1]);
+      const bidaiTime = morningTm ? morningTm[1] : (allTms.length >= 2 ? allTms[allTms.length - 1] : 'सकाळी ८:००');
+      addCeremony('चौमास बिदाई', bidaiDate, bidaiTime);
+    }
+
+    // 4. Reception / Additional ceremonies (strictly inside page2 with word boundaries so "स्वरात" doesn't match "वरात")
+    const page2Lines = page2.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const extraRe = /(?:^|\s)(?:रिसेप्शन|स्वागत\s*समारोह|मेहंदी|मेहेंदी|सगाई|तिलक|वरात|बारात)(?=\s|$|[,.])/;
+    for (let i = 0; i < page2Lines.length; i++) {
+      if (extraRe.test(page2Lines[i]) && !/(?:---PAGE)/.test(page2Lines[i])) {
+        const block = page2Lines[i] + ' ' + (page2Lines[i + 1] || '');
+        const dt = block.match(/([०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{4})/);
+        const tm = block.match(/([०-९0-9]{1,2}[:।.][०-९0-9]{2})/);
+        addCeremony(page2Lines[i], dt ? dt[1] : '', tm ? tm[1] : '');
+      }
+    }
+
+    if (ceremonies.length) {
+      out.ceremonies = ceremonies;
+      const lastC = ceremonies.find((c) => /विवाह/.test(c.name)) || ceremonies[ceremonies.length - 1];
+      if (lastC) {
+        out.receptionDate = lastC.dateText || out.dateText || '';
+        if (lastC.time) out.receptionTime = lastC.time;
+        out.receptionVenue = out.venue || '';
+      }
+    }
+
+    // ── RSVP CONTACTS: scan for 10-digit phone numbers (with optional +91 or space)
+    const rsvpContacts = [];
+    const phoneRegex = /([A-Za-z\u0900-\u097F][A-Za-z\u0900-\u097F.\s]{2,28}?)\s*(?::|-|\s)\s*(?:\+91[\s\-]*)?([6-9]\d{4}[\s\-]?\d{5})\b/g;
+    let pm;
+    while ((pm = phoneRegex.exec(full)) !== null) {
+      const name = cleanDevanagariLine(pm[1]).replace(/^(?:RSVP|संपर्क|मो\.?)\s*:?\s*/i, '').trim();
+      const digits = pm[2].replace(/\D/g, '');
+      if (name && name.length >= 3 && digits.length === 10) {
+        rsvpContacts.push({ name, phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` });
+      }
+    }
+    if (rsvpContacts.length) out.rsvpContacts = rsvpContacts;
+
+    // ── CLOSING FAMILY: extract surnames from parents or "समस्त ... परिवार"
+    const surnames = [];
+    const gSur = (out.groomParents || '').match(/([\u0900-\u097F]{2,15})\s*$/);
+    if (gSur) surnames.push(gSur[1]);
+    const bSur = (out.brideParents || '').match(/([\u0900-\u097F]{2,15})\s*$/);
+    if (bSur && !surnames.includes(bSur[1])) surnames.push(bSur[1]);
+    const samast = full.match(/(?:आणि\s*)?(?:समस्त\s+)?([\u0900-\u097F]{2,16})\s*(?:परिवार|कुटुंब|फैमिली)/);
+    if (samast && !surnames.includes(samast[1])) surnames.push(samast[1]);
+    if (surnames.length >= 2) out.closingFamily = `${surnames[0]} एवं ${surnames[1]} परिवार`;
+    else if (surnames.length === 1) out.closingFamily = `समस्त ${surnames[0]} परिवार`;
 
     return out;
   }
@@ -739,7 +896,7 @@
       out.language = 'en';
     }
 
-    // 1. Prioritize explicit wedding connectors ("weds" / "with"), skipping parent pairs (Mr/Mrs/Son of/Daughter of)
+    // 1. Couple names
     const pairRegex = /((?:(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?)\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s+(weds|weding|with|&amp;|&|and)\s+((?:(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?)\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})/gi;
     const candidates = [];
     let m;
@@ -747,47 +904,115 @@
       const leftRaw = m[1].trim();
       const conn = m[2].toLowerCase();
       const rightRaw = m[3].trim();
-      if (hasHonorificOrParentPrefix(leftRaw, txt, m.index) || hasHonorificOrParentPrefix(rightRaw, '', 0)) {
-        continue;
-      }
+      if (hasHonorificOrParentPrefix(leftRaw, txt, m.index) || hasHonorificOrParentPrefix(rightRaw, '', 0)) continue;
       if (/^(?:love|laughter|ceremonies|functions|welcome|joy|family|friends)$/i.test(leftRaw) ||
-          /^(?:love|laughter|ceremonies|functions|a|their|your|warm|memories|blessings)$/i.test(rightRaw)) {
-        continue;
-      }
+          /^(?:love|laughter|ceremonies|functions|a|their|your|warm|memories|blessings)$/i.test(rightRaw)) continue;
       const groom = cleanPersonName(leftRaw);
       const bride = cleanPersonName(rightRaw);
       if (!groom || !bride) continue;
-      let score = 0;
-      if (conn === 'weds' || conn === 'with') score += 50;
-      else if (conn === '&' || conn === '&amp;') score += 20;
-      else score += 10;
+      let score = (conn === 'weds' || conn === 'with') ? 50 : ((conn === '&' || conn === '&amp;') ? 20 : 10);
       if (m.index < 180) score += 20;
       candidates.push({ groom, bride, score });
     }
     if (candidates.length) {
       candidates.sort((a, b) => b.score - a.score);
-      out.groom = candidates[0].groom;
-      out.bride = candidates[0].bride;
+      if (!out.groom) out.groom = candidates[0].groom;
+      if (!out.bride) out.bride = candidates[0].bride;
     }
 
-    // 2. Date extraction (handles split ordinal suffixes like "4 December 2026 th")
+    // 2. Parents ("Son of ..." / "Daughter of ...")
+    const gParM = txt.match(/(?:Son\s+of|S\/o)\s+((?:Mr\.?|Shri)\s+[A-Za-z.\s&]+?(?:Mrs\.?|Smt\.?)\s+[A-Za-z.\s]+?)(?=\s+(?:with|weds|&|and|[A-Z][a-z]+\s+Daughter))/i);
+    if (gParM && !out.groomParents) out.groomParents = gParM[1].trim();
+    const bParM = txt.match(/(?:Daughter\s+of|D\/o)\s+((?:Mr\.?|Shri)\s+[A-Za-z.\s&]+?(?:Mrs\.?|Smt\.?)\s+[A-Za-z.\s]+?)(?=\s+(?:cordially|request|invite|at|on|$))/i);
+    if (bParM && !out.brideParents) out.brideParents = bParM[1].trim();
+
+    // 3. Date extraction
     const dateMatch = txt.match(/(?:\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s*)?\b(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
-    if (dateMatch) {
+    if (dateMatch && !out.dateText) {
       out.dateText = `${dateMatch[1]} ${dateMatch[2]} ${dateMatch[3]}`;
     }
 
-    // 3. Venue extraction: prefer named venue suffix (Lawns/Palace/Hotel/Resort/Banquet/Hall) + city/pin
-    const namedVenue = txt.match(/\b([A-Z][A-Za-z0-9' .-]{2,42}\b(?:LAWNS?|PALACE|HOTEL|RESORT|BANQUETS?|MANDAP|GARDENS?|HALL|CLUB|RESIDENCY|MANOR|HAVELI|BHAVAN|COURTYARD))(?:\s*,\s*([A-Z][A-Za-z0-9 ,.-]{2,42}?))?(?=\s+(?:Venue|AM|PM|Functions|\d{1,2}\s*(?:AM|PM)|$))/i);
-    if (namedVenue) {
-      const base = namedVenue[1].replace(/^(?:at|from|on|the|\d{1,2}(?:st|nd|rd|th)?|DECEMBER|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY|\d{4}|\s)+/i, '').trim();
-      const loc = (namedVenue[2] || '').replace(/\s+(?:Venue|Functions|AM|PM)$/i, '').trim();
-      out.venue = loc ? `${base}, ${loc}` : base;
-    } else {
-      const venueMatch = txt.match(/(?:Venue)\s*[:\-]?\s*([A-Za-z0-9 ,.-]{6,55})/i);
-      if (venueMatch) out.venue = venueMatch[1].trim();
+    // 4. Venue extraction
+    if (!out.venue) {
+      const namedVenue = txt.match(/\b([A-Z][A-Za-z0-9' .-]{2,42}\b(?:LAWNS?|PALACE|HOTEL|RESORT|BANQUETS?|MANDAP|GARDENS?|HALL|CLUB|RESIDENCY|MANOR|HAVELI|BHAVAN|COURTYARD))(?:\s*,\s*([A-Z][A-Za-z0-9 ,.-]{2,42}?))?(?=\s+(?:Venue|AM|PM|Functions|\d{1,2}\s*(?:AM|PM)|$))/i);
+      if (namedVenue) {
+        const base = namedVenue[1].replace(/^(?:at|from|on|the|\d{1,2}(?:st|nd|rd|th)?|DECEMBER|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY|\d{4}|\s)+/i, '').trim();
+        const loc = (namedVenue[2] || '').replace(/\s+(?:Venue|Functions|AM|PM)$/i, '').trim();
+        out.venue = loc ? `${base}, ${loc}` : base;
+      } else {
+        const venueMatch = txt.match(/(?:Venue)\s*[:\-]?\s*([A-Za-z0-9 ,.-]{6,55})/i);
+        if (venueMatch) out.venue = venueMatch[1].trim();
+      }
+    }
+
+    // 5. English RSVP contacts
+    if (!out.rsvpContacts) {
+      const rsvpContacts = [];
+      const engPhoneRe = /([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s*(?::|-|\s)\s*(?:\+91[\s\-]*)?([6-9]\d{4}[\s\-]?\d{5})\b/g;
+      let ep;
+      while ((ep = engPhoneRe.exec(txt)) !== null) {
+        const digits = ep[2].replace(/\D/g, '');
+        if (digits.length === 10) rsvpContacts.push({ name: ep[1].trim(), phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` });
+      }
+      if (rsvpContacts.length) out.rsvpContacts = rsvpContacts;
+    }
+
+    // 6. English Ceremonies
+    if (!out.ceremonies) {
+      const rawLines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const engCerRe = /\b(Haldi|Mehendi|Sangeet|Sakharpuda|Mandap|Baraat|Barat|Varmala|Reception|Engagement)\b/i;
+      const ceremonies = [];
+      rawLines.forEach((ln) => {
+        if (engCerRe.test(ln) && ln.length < 90) {
+          const dt = ln.match(/(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\s+\d{4}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/i);
+          const tm = ln.match(/(\d{1,2}:\d{2}\s*(?:AM|PM)?)/i);
+          const nm = ln.replace(/[-•|]+/g, ' ').replace(/\d{1,2}:\d{2}\s*(?:AM|PM)?/i, '').trim();
+          if (nm) ceremonies.push({ name: nm, dateText: dt ? dt[1] : (out.dateText || ''), time: tm ? tm[1] : '', venue: out.venue || '' });
+        }
+      });
+      if (ceremonies.length) out.ceremonies = ceremonies;
+    }
+
+    // 7. Closing family fallback
+    if (!out.closingFamily && out.groom && out.bride) {
+      const famM = txt.match(/The\s+([A-Za-z]+\s*(?:&|and)\s*[A-Za-z]+\s+Families)/i);
+      if (famM) out.closingFamily = `The ${famM[1]}`;
     }
 
     return out;
+  }
+
+  function parseInviteDate(dateText) {
+    if (!dateText) return null;
+    const ascii = String(dateText).replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d)).trim();
+    const slash = ascii.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+    if (slash) return new Date(Number(slash[3]), Number(slash[2]) - 1, Number(slash[1]), 11, 0, 0);
+    const months = {
+      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+      'जनवरी': 0, 'फ़रवरी': 1, 'फरवरी': 1, 'मार्च': 2, 'अप्रैल': 3, 'मई': 4, 'जून': 5,
+      'जुलाई': 6, 'अगस्त': 7, 'सितंबर': 8, 'अक्टूबर': 9, 'नवंबर': 10, 'नवम्बर': 10, 'दिसंबर': 11
+    };
+    const eng = ascii.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z\u0900-\u097F]{2,12})\s+(\d{4})/i);
+    if (eng) {
+      const rawMon = eng[2].toLowerCase();
+      const mo = months[rawMon] ?? months[rawMon.slice(0, 3)];
+      if (mo !== undefined) return new Date(Number(eng[3]), mo, Number(eng[1]), 11, 0, 0);
+    }
+    return null;
+  }
+
+  function formatInviteDateLong(d, isHindi) {
+    if (!d || isNaN(d.getTime())) return '';
+    if (isHindi) {
+      const dHi = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
+      const mHi = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+      return `${dHi[d.getDay()]}, ${d.getDate()} ${mHi[d.getMonth()]} ${d.getFullYear()}`;
+    }
+    const dEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const mEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const n = d.getDate();
+    const ord = n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+    return `${dEn[d.getDay()]}, ${ord} ${mEn[d.getMonth()]} ${d.getFullYear()}`;
   }
 
   global.ROYAL_SAAS = {
@@ -813,6 +1038,8 @@
     getAdminOverview,
     syncFromCloud,
     extractInviteDetailsFromText,
+    parseInviteDate,
+    formatInviteDateLong,
     isHindiInvite,
     ensureHindiFonts
   };

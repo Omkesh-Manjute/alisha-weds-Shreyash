@@ -1150,7 +1150,7 @@
   </main>
 
   <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
-  <script src="../studio-engine/saas-store.js?v=20261127f"></script>
+  <script src="../studio-engine/saas-store.js?v=20261128a"></script>
   <script>
     (function () {
       'use strict';
@@ -1170,17 +1170,163 @@
 
       function applyCustomInviteD2(inv) {
         if (!inv) return;
+        window.__D2_ACTIVE_INVITE__ = inv;
+        const saas = window.ROYAL_SAAS;
+        const isHindi = Boolean(saas?.isHindiInvite(inv));
         document.title = `${inv.groom} & ${inv.bride} — Royal E-Invites`;
+
+        // Wax seal monogram initials
+        const waxText = document.querySelector('#wax-seal-btn text');
+        if (waxText && inv.groom && inv.bride) {
+          const gCh = [...inv.groom.trim()][0] || 'G';
+          const bCh = [...inv.bride.trim()][0] || 'B';
+          waxText.textContent = `${gCh}&${bCh}`;
+        }
+
         const h1 = document.querySelector('h1');
         if (h1) h1.textContent = `${inv.groom.split(' ')[0]} & ${inv.bride.split(' ')[0]}`;
         const coupleHeaders = document.querySelectorAll('h2.font-script.text-wine');
-        if (coupleHeaders[0]) coupleHeaders[0].textContent = inv.groom;
-        if (coupleHeaders[1]) coupleHeaders[1].textContent = inv.bride;
-        if (window.ROYAL_SAAS?.isHindiInvite(inv)) {
-          window.ROYAL_SAAS.ensureHindiFonts();
+        if (coupleHeaders[0]) {
+          coupleHeaders[0].textContent = inv.groom;
+          const gp = coupleHeaders[0].nextElementSibling;
+          if (gp) {
+            if (inv.groomParents) { gp.textContent = (isHindi ? 'सुपुत्र: ' : 'Son of ') + inv.groomParents; gp.style.display = ''; }
+            else gp.style.display = 'none';
+          }
+        }
+        if (coupleHeaders[1]) {
+          coupleHeaders[1].textContent = inv.bride;
+          const bp = coupleHeaders[1].nextElementSibling;
+          if (bp) {
+            if (inv.brideParents) { bp.textContent = (isHindi ? 'सुपुत्री: ' : 'Daughter of ') + inv.brideParents; bp.style.display = ''; }
+            else bp.style.display = 'none';
+          }
+        }
+
+        // Date Scratch Boxes + Countdown Target
+        const parsedDate = saas?.parseInviteDate?.(inv.dateText);
+        if (parsedDate) {
+          window.__D2_TARGET_DATE__ = parsedDate.getTime();
+          window.__D2_PARSED_DATE__ = parsedDate;
+          if (typeof updateCountdown === 'function') updateCountdown();
+        }
+        const scratchDay = document.querySelector('.scratch-box[data-label="DAY"]');
+        const scratchMon = document.querySelector('.scratch-box[data-label="MONTH"]');
+        const scratchYr = document.querySelector('.scratch-box[data-label="YEAR"]');
+        if (parsedDate && scratchDay && scratchMon && scratchYr) {
+          const dShort = isHindi ? ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+          const mNames = isHindi ? ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'] : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+          const wk = scratchDay.querySelector('span:first-child');
+          const dNum = scratchDay.querySelector('span:nth-child(2)');
+          const mSp = scratchMon.querySelector('span:first-child');
+          const ySp = scratchYr.querySelector('span:first-child');
+          if (wk) wk.textContent = dShort[parsedDate.getDay()];
+          if (dNum) dNum.textContent = String(parsedDate.getDate()).padStart(2, '0');
+          if (mSp) mSp.textContent = mNames[parsedDate.getMonth()];
+          if (ySp) ySp.textContent = String(parsedDate.getFullYear());
+        } else if (inv.dateText && scratchMon) {
+          const mSp = scratchMon.querySelector('span:first-child');
+          if (mSp) mSp.textContent = inv.dateText;
+        }
+
+        // Location & Map
+        const venue = inv.venue || '';
+        if (venue) {
+          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
+          const embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(venue)}&output=embed`;
+          document.querySelectorAll('a[href*="google.com/maps"]').forEach((a) => { a.href = mapsUrl; });
+          const locFrame = document.querySelector('#venue-map iframe');
+          if (locFrame) { locFrame.src = embedUrl; locFrame.title = `Google Map of ${venue}`; }
+          const vImg = document.querySelector('#venue-map img');
+          if (vImg) {
+            vImg.alt = venue;
+            if (!/jalaram/i.test(venue)) vImg.src = '../assets/venues/fateh-prakash-palace.jpg';
+          }
+          const parts = venue.split(',').map((s) => s.trim()).filter(Boolean);
+          const locCityP = document.querySelector('#countdown-location .border-t p:nth-of-type(1)');
+          const locFullP = document.querySelector('#countdown-location .border-t p:nth-of-type(2)');
+          if (locCityP) locCityP.textContent = (parts[parts.length - 1] || venue).toUpperCase();
+          if (locFullP) locFullP.textContent = venue;
+          const bannerTitle = document.querySelector('#venue-map .text-\\[20px\\]');
+          if (bannerTitle) bannerTitle.textContent = venue;
+          const bannerTag = document.querySelector('#venue-map .rounded-full.bg-white\\/90');
+          if (bannerTag) bannerTag.textContent = parts[parts.length - 1] || '';
+          const mapStrip = document.querySelector('#venue-map .truncate');
+          if (mapStrip) mapStrip.textContent = venue;
+          const copyBtn = document.getElementById('copy-address-btn');
+          if (copyBtn) copyBtn.dataset.address = venue;
+        }
+
+        // Timeline Ceremonies
+        if (inv.ceremonies && inv.ceremonies.length) {
+          const tlWrap = document.querySelector('#timeline .max-w-\\[390px\\]');
+          if (tlWrap) {
+            const lineEl = tlWrap.querySelector('.timeline-line');
+            const lineHtml = lineEl ? lineEl.outerHTML : '';
+            tlWrap.innerHTML = lineHtml + inv.ceremonies.map((c, idx) => {
+              const isLeft = idx % 2 === 0;
+              const cd = saas?.parseInviteDate?.(c.dateText);
+              const dtStr = (cd && saas?.formatInviteDateLong?.(cd, isHindi)) || c.dateText || inv.dateText;
+              const textBlock = `
+                <div class="${isLeft ? 'text-right pr-2' : 'text-left pl-2'}">
+                  <p class="font-script text-[26px] text-gold-dark leading-none">${c.time || (isHindi ? 'शुभ वेला' : 'Celebrations')}</p>
+                  <p class="text-[9px] tracking-[0.18em] uppercase text-taupe mt-1">${dtStr}</p>
+                  <p class="font-serif text-[16px] font-semibold text-espresso mt-0.5">${c.name}</p>
+                  <p class="text-[11px] text-taupe">${c.venue || venue}</p>
+                </div>`;
+              const iconBlock = `
+                <div class="${isLeft ? 'pl-2 flex justify-start' : 'pr-2 flex justify-end'}">
+                  <svg class="w-10 h-10 text-gold-dark/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" stroke-linejoin="round"/>
+                  </svg>
+                </div>`;
+              const dotBlock = `<div class="relative z-10 flex justify-center"><span class="w-3 h-3 rounded-full bg-alabaster border-2 border-gold shadow-sm"></span></div>`;
+              return `<div class="grid grid-cols-[1fr_28px_1fr] items-center gap-2 ${idx < inv.ceremonies.length - 1 ? 'mb-9' : ''}">${isLeft ? textBlock + dotBlock + iconBlock : iconBlock + dotBlock + textBlock}</div>`;
+            }).join('');
+          }
+        }
+
+        // RSVP contacts
+        const rsvpGrid = document.querySelector('#rsvp .grid');
+        if (rsvpGrid) {
+          if (inv.rsvpContacts && inv.rsvpContacts.length) {
+            rsvpGrid.innerHTML = inv.rsvpContacts.map((c) => `
+              <a href="tel:${String(c.phone || '').replace(/\s/g, '')}"
+                 class="flex items-center justify-between px-5 py-3.5 rounded-2xl bg-white/85 border border-gold/40 shadow-sm hover:border-wine/50 transition-all group">
+                <div class="text-left">
+                  <p class="text-[9px] tracking-[0.2em] uppercase text-gold-dark font-semibold">${isHindi ? 'संपर्क' : 'RSVP Contact'}</p>
+                  <p class="font-serif text-[18px] text-espresso leading-tight mt-0.5">${c.name}</p>
+                  <p class="text-[11.5px] text-taupe mt-0.5">${c.phone}</p>
+                </div>
+                <span class="w-9 h-9 rounded-full bg-gold/15 text-gold-dark flex items-center justify-center group-hover:bg-wine group-hover:text-alabaster transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                  </svg>
+                </span>
+              </a>`).join('');
+          } else {
+            rsvpGrid.innerHTML = '';
+            rsvpGrid.classList.add('hidden');
+          }
+        }
+
+        // Footer Closing + Subline + WhatsApp link
+        const footer = document.querySelector('#rsvp footer');
+        if (footer) {
+          const pFam = footer.querySelector('.text-gold-dark.font-semibold');
+          const pDate = footer.querySelector('.text-taupe\\/90');
+          const fam = inv.closingFamily || (isHindi ? `${inv.groom} एवं ${inv.bride} परिवार` : `The ${inv.groom.split(' ').pop()} & ${inv.bride.split(' ').pop()} Families`);
+          if (pFam) pFam.textContent = isHindi ? `सस्नेह, ${fam}` : `With love, ${fam}`;
+          if (pDate && (inv.dateText || venue)) pDate.textContent = [saas?.formatInviteDateLong?.(parsedDate, isHindi) || inv.dateText, venue].filter(Boolean).join(' • ');
+        }
+
+        if (isHindi) {
+          saas.ensureHindiFonts();
           document.documentElement.lang = 'hi';
+          if (h1) h1.style.fontFamily = '"Noto Serif Devanagari", serif';
           coupleHeaders.forEach((el) => { el.style.fontFamily = '"Noto Serif Devanagari", serif'; });
           const repl = {
+            'Tap the Seal to Open': 'खोलने के लिए स्पर्श करें',
             'Wedding Timeline': 'वैवाहिक कार्यक्रम',
             'The Celebration Begins': 'विवाह मुहूर्त',
             'Location': 'विवाह स्थल',
@@ -1188,16 +1334,14 @@
             'Joyfully Accepts': 'सहर्ष स्वीकार'
           };
           document.querySelectorAll('h2, p, span').forEach((node) => {
+            if (node.children.length > 0 && node.tagName !== 'P') return;
             const t = node.textContent.trim();
             if (repl[t]) node.textContent = repl[t];
           });
+          document.querySelectorAll('[class*="tracking-"]').forEach((el) => { el.style.letterSpacing = 'normal'; });
+          const rsvpInp = document.getElementById('rsvp-name');
+          if (rsvpInp) rsvpInp.placeholder = 'आपका शुभ नाम (RSVP सूची हेतु)';
         }
-      }
-
-      if (activeInvite) {
-        applyCustomInviteD2(activeInvite);
-      } else if (inviteParam && window.ROYAL_SAAS?.fetchInviteByIdAsync) {
-        window.ROYAL_SAAS.fetchInviteByIdAsync(inviteParam).then((inv) => { if (inv) applyCustomInviteD2(inv); });
       }
 
       /* -------------------------------------------------------------------
@@ -1636,18 +1780,29 @@
       const cdSecs = document.getElementById('cd-secs');
 
       function updateCountdown() {
-        const diff = Math.max(0, targetTime - Date.now());
+        const eff = window.__D2_TARGET_DATE__ || targetTime;
+        const diff = Math.max(0, eff - Date.now());
         const d = Math.floor(diff / (1000 * 60 * 60 * 24));
         const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
         const m = Math.floor((diff / (1000 * 60)) % 60);
         const s = Math.floor((diff / 1000) % 60);
-        if (cdDays) cdDays.textContent = String(d).padStart(2, '0');
-        if (cdHours) cdHours.textContent = String(h).padStart(2, '0');
-        if (cdMins) cdMins.textContent = String(m).padStart(2, '0');
-        if (cdSecs) cdSecs.textContent = String(s).padStart(2, '0');
+        const elD = document.getElementById('cd-days');
+        const elH = document.getElementById('cd-hours');
+        const elM = document.getElementById('cd-mins');
+        const elS = document.getElementById('cd-secs');
+        if (elD) elD.textContent = String(d).padStart(2, '0');
+        if (elH) elH.textContent = String(h).padStart(2, '0');
+        if (elM) elM.textContent = String(m).padStart(2, '0');
+        if (elS) elS.textContent = String(s).padStart(2, '0');
       }
       updateCountdown();
       setInterval(updateCountdown, 1000);
+
+      if (activeInvite) {
+        applyCustomInviteD2(activeInvite);
+      } else if (inviteParam && window.ROYAL_SAAS?.fetchInviteByIdAsync) {
+        window.ROYAL_SAAS.fetchInviteByIdAsync(inviteParam).then((inv) => { if (inv) applyCustomInviteD2(inv); });
+      }
 
       /* -------------------------------------------------------------------
        * 8. DIRECT NATIVE CALENDAR INTEGRATION (ZERO BROWSER REDIRECT)
@@ -1668,23 +1823,33 @@
       } catch (e) {}
 
       addCalendarBtn?.addEventListener('click', () => {
-        const title = 'Shreyash & Alisha Wedding Celebrations';
-        const location = 'Jalaram Lawns, Gondia, MH, 441601';
-        const description = 'Join us in celebrating the wedding of Shreyash Itankar & Alisha Tidke! Ceremonies begin 4th Dec 2026 at 11:00 AM IST.';
-        const beginMs = Date.UTC(2026, 11, 4, 5, 30, 0);
-        const endMs = Date.UTC(2026, 11, 5, 17, 30, 0);
+        const cur = window.__D2_ACTIVE_INVITE__;
+        const pair = cur ? `${cur.groom} & ${cur.bride}` : 'Shreyash & Alisha';
+        const title = `${pair} Wedding Celebrations`;
+        const location = (cur && cur.venue) ? cur.venue : 'Jalaram Lawns, Gondia, MH, 441601';
+        const description = cur
+          ? `Join us in celebrating the wedding of ${cur.groom} & ${cur.bride} on ${cur.dateText} at ${location}.`
+          : 'Join us in celebrating the wedding of Shreyash Itankar & Alisha Tidke! Ceremonies begin 4th Dec 2026 at 11:00 AM IST.';
+        const baseDt = window.__D2_PARSED_DATE__ || new Date(2026, 11, 4, 11, 0, 0);
+        const beginMs = Date.UTC(baseDt.getFullYear(), baseDt.getMonth(), baseDt.getDate(), 5, 30, 0);
+        const endMs = beginMs + 36 * 3600 * 1000;
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const fmtIcs = (ms) => {
+          const u = new Date(ms);
+          return `${u.getUTCFullYear()}${pad2(u.getUTCMonth() + 1)}${pad2(u.getUTCDate())}T${pad2(u.getUTCHours())}${pad2(u.getUTCMinutes())}00Z`;
+        };
 
         const icsLines = [
           'BEGIN:VCALENDAR',
           'VERSION:2.0',
-          'PRODID:-//Shreyash & Alisha//Wedding Invitation//EN',
+          'PRODID:-//Royal E-Invites//Wedding Invitation//EN',
           'CALSCALE:GREGORIAN',
           'METHOD:PUBLISH',
           'BEGIN:VEVENT',
-          'UID:shreyash-alisha-wedding-2026@royaleinvites',
-          'DTSTAMP:20261125T180000Z',
-          'DTSTART:20261204T053000Z',
-          'DTEND:20261205T173000Z',
+          `UID:${(cur?.id || 'shreyash-alisha-wedding-2026')}@royaleinvites`,
+          `DTSTAMP:${fmtIcs(Date.now())}`,
+          `DTSTART:${fmtIcs(beginMs)}`,
+          `DTEND:${fmtIcs(endMs)}`,
           `SUMMARY:${title}`,
           `DESCRIPTION:${description}`,
           `LOCATION:${location}`,
@@ -1755,7 +1920,7 @@
       const copyAddressBtn = document.getElementById('copy-address-btn');
       const copyBtnLabel = document.getElementById('copy-btn-label');
       copyAddressBtn?.addEventListener('click', async () => {
-        await copyTextToClipboard('Jalaram Lawns, Gondia, MH, 441601');
+        await copyTextToClipboard(copyAddressBtn.dataset.address || 'Jalaram Lawns, Gondia, MH, 441601');
         if (copyBtnLabel) copyBtnLabel.textContent = 'Copied!';
         showToast('Venue address copied');
         setTimeout(() => { if (copyBtnLabel) copyBtnLabel.textContent = 'Copy'; }, 2400);
@@ -1763,11 +1928,14 @@
 
       const liveInviteUrl = window.location.protocol.startsWith('http') && !['127.0.0.1', 'localhost'].includes(window.location.hostname)
         ? window.location.href.split('#')[0]
-        : 'https://shreyash-weds-alisha.netlify.app';
+        : 'https://royal-einvites-2026.web.app';
 
       const whatsappShareBtn = document.getElementById('whatsapp-share-btn');
       if (whatsappShareBtn) {
-        const shareText = `You are warmly invited to the wedding celebrations of Shreyash & Alisha on 4–5 Dec 2026 at Jalaram Lawns, Gondia. Open your royal invitation: ${liveInviteUrl}`;
+        const cur = window.__D2_ACTIVE_INVITE__;
+        const shareText = cur
+          ? `You are warmly invited to the wedding celebrations of ${cur.groom} & ${cur.bride} on ${cur.dateText} at ${cur.venue}. Open your royal invitation: ${window.location.href.split('#')[0]}`
+          : `You are warmly invited to the wedding celebrations of Shreyash & Alisha on 4–5 Dec 2026 at Jalaram Lawns, Gondia. Open your royal invitation: ${liveInviteUrl}`;
         whatsappShareBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
       }
 

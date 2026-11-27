@@ -16,20 +16,31 @@
 
   function applyCustomInviteToDemo(inv) {
     if (!inv) return;
+    const saas = window.ROYAL_SAAS;
     DEMO.groom = inv.groom || DEMO.groom;
     DEMO.bride = inv.bride || DEMO.bride;
-    DEMO.isHindi = Boolean(window.ROYAL_SAAS?.isHindiInvite(inv));
+    DEMO.groomParents = inv.groomParents || '';
+    DEMO.brideParents = inv.brideParents || '';
+    DEMO.isHindi = Boolean(saas?.isHindiInvite(inv));
     if (DEMO.isHindi) {
-      window.ROYAL_SAAS.ensureHindiFonts();
+      saas.ensureHindiFonts();
       document.documentElement.lang = 'hi';
     }
+    const parsed = saas?.parseInviteDate?.(inv.dateText);
     if (inv.dateText) {
-      DEMO.fullDate = inv.dateText;
-      const m = inv.dateText.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})/i);
-      if (m) {
-        DEMO.dayNum = m[1];
-        DEMO.month = m[2];
-        DEMO.year = m[3];
+      DEMO.fullDate = (parsed && saas?.formatInviteDateLong?.(parsed, DEMO.isHindi)) || inv.dateText;
+      if (parsed) {
+        const mNames = DEMO.isHindi
+          ? ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर']
+          : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const dNames = DEMO.isHindi
+          ? ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार']
+          : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        DEMO.weekday = dNames[parsed.getDay()];
+        DEMO.dayNum = String(parsed.getDate());
+        DEMO.month = mNames[parsed.getMonth()];
+        DEMO.year = String(parsed.getFullYear());
+        DEMO._parsedMs = parsed.getTime();
       } else {
         DEMO.dayNum = '';
         DEMO.month = inv.dateText;
@@ -37,8 +48,49 @@
       }
     }
     if (inv.venue) {
-      DEMO.venueName = inv.venue;
+      DEMO.venueName = inv.venue.split(',')[0].trim() || inv.venue;
       DEMO.venueAddress = inv.venue;
+      DEMO.mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(inv.venue)}`;
+      DEMO.mapsEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(inv.venue)}&output=embed`;
+    }
+    if (inv.receptionTime) DEMO.muhurat = (DEMO.isHindi ? 'मुहूर्त: ' : 'Muhurat: ') + inv.receptionTime;
+    if (inv.closingFamily) {
+      DEMO.closing = (DEMO.isHindi ? 'सस्नेह, ' : 'With love, ') + inv.closingFamily;
+    } else if (inv.groom && inv.bride) {
+      DEMO.closing = DEMO.isHindi ? `सस्नेह, ${inv.groom} एवं ${inv.bride} परिवार` : `With love, the ${inv.groom.split(' ').pop()} & ${inv.bride.split(' ').pop()} families`;
+    }
+    if (inv.receptionDate || inv.venue) {
+      const rParsed = saas?.parseInviteDate?.(inv.receptionDate || inv.dateText);
+      DEMO.reception = {
+        date: (rParsed && saas?.formatInviteDateLong?.(rParsed, DEMO.isHindi)) || inv.receptionDate || DEMO.fullDate,
+        time: `${inv.receptionTime || '7:00 PM onwards'} • ${DEMO.isHindi ? 'स्नेहभोज एवं समारोह' : 'Dinner & celebration'}`,
+        place: inv.receptionVenue || inv.venue || DEMO.venueName,
+        dressCode: inv.receptionDresscode || (DEMO.isHindi ? 'पारंपरिक भारतीय परिधान' : 'Festive Indian Attire')
+      };
+    }
+    if (Array.isArray(inv.ceremonies) && inv.ceremonies.length) {
+      const fImgs = ['../assets/functions/func-mata.jpg', '../assets/functions/func-haldi.jpg', '../assets/functions/func-mehendi.jpg', '../assets/functions/func-sangeet.jpg', '../assets/functions/func-ghat.jpg', '../assets/functions/func-pheras.jpg'];
+      const fCols = ['#d8c7a3', '#eab308', '#65a30d', '#a855f7', '#ea580c', '#991b1b'];
+      DEMO.functions = inv.ceremonies.map((c, idx) => {
+        const tmpl = DEMO.functions[idx % DEMO.functions.length] || DEMO.functions[0];
+        const cp = saas?.parseInviteDate?.(c.dateText);
+        const dtStr = (cp && saas?.formatInviteDateLong?.(cp, DEMO.isHindi)) || c.dateText || DEMO.fullDate;
+        return {
+          id: 'c-' + idx,
+          dayIdx: Math.min(2, idx),
+          dayLabel: dtStr,
+          name: c.name,
+          date: dtStr,
+          time: c.time || (DEMO.isHindi ? 'शुभ वेला' : '11:00 AM'),
+          place: c.venue || inv.venue || DEMO.venueName,
+          dress: c.dresscode || (DEMO.isHindi ? 'पारंपरिक परिधान' : 'Festive Indian Attire'),
+          color: fCols[idx % fCols.length],
+          bg: tmpl.bg,
+          image: fImgs[idx % fImgs.length],
+          objectPos: 'object-center',
+          iconSvg: tmpl.iconSvg
+        };
+      });
     }
     document.title = `${DEMO.groom} & ${DEMO.bride} — Royal E-Invites`;
   }
@@ -1811,10 +1863,12 @@
       if (!el) return;
       const txt = el.textContent.trim();
       el.textContent = '';
-      [...txt].forEach((ch, i) => {
+      const parts = /[\u0900-\u097F]/.test(txt) ? txt.split(/(\s+)/) : [...txt];
+      parts.forEach((ch, i) => {
+        if (!ch) return;
         const sp = document.createElement('span');
         sp.className = 'char-pop';
-        sp.textContent = ch === ' ' ? '\u00A0' : ch;
+        sp.textContent = /^\s+$/.test(ch) ? '\u00A0' : ch;
         el.appendChild(sp);
         openingTimers.push(setTimeout(() => sp.classList.add('show'), groupIdx * 420 + i * 42));
       });
@@ -1871,7 +1925,7 @@
   }
 
   function wireCountdown() {
-    const target = new Date('2027-02-12T22:30:00+05:30').getTime();
+    const target = DEMO._parsedMs || new Date('2027-02-12T22:30:00+05:30').getTime();
     const tick = () => {
       const diff = Math.max(0, target - Date.now());
       const d = Math.floor(diff / 86400000);
@@ -1957,15 +2011,13 @@
             </div>
 
             <div class="relative z-10 my-auto py-3">
-              <h1 id="sim-groom" style="font-family:${t.nFont}; color:${textMain};" class="text-[36px] leading-tight">${DEMO.groom}</h1>
-              <p class="text-[8px] tracking-[0.22em] uppercase opacity-75 mt-1" style="color:${textSub};">Son of</p>
-              <p class="text-[10.5px] mt-0.5" style="color:${textSub};">${DEMO.groomParents}</p>
+              <h1 id="sim-groom" style="font-family:${DEMO.isHindi ? "'Noto Serif Devanagari', serif" : t.nFont}; color:${textMain}; letter-spacing:${DEMO.isHindi ? 'normal' : ''};" class="text-[36px] leading-tight">${DEMO.groom}</h1>
+              ${DEMO.groomParents ? `<p class="text-[8px] tracking-[0.22em] uppercase opacity-75 mt-1" style="color:${textSub};">${DEMO.isHindi ? 'चिरंजीव (वर)' : 'Son of'}</p><p class="text-[10.5px] mt-0.5" style="color:${textSub};">${DEMO.groomParents}</p>` : ''}
 
               <p style="font-family:${t.hFont}; color:${t.gold};" class="text-2xl italic my-2">&amp;</p>
 
-              <h2 id="sim-bride" style="font-family:${t.nFont}; color:${textMain};" class="text-[36px] leading-tight">${DEMO.bride}</h2>
-              <p class="text-[8px] tracking-[0.22em] uppercase opacity-75 mt-1" style="color:${textSub};">Daughter of</p>
-              <p class="text-[10.5px] mt-0.5" style="color:${textSub};">${DEMO.brideParents}</p>
+              <h2 id="sim-bride" style="font-family:${DEMO.isHindi ? "'Noto Serif Devanagari', serif" : t.nFont}; color:${textMain}; letter-spacing:${DEMO.isHindi ? 'normal' : ''};" class="text-[36px] leading-tight">${DEMO.bride}</h2>
+              ${DEMO.brideParents ? `<p class="text-[8px] tracking-[0.22em] uppercase opacity-75 mt-1" style="color:${textSub};">${DEMO.isHindi ? 'सौभाग्यकांक्षिणी (वधू)' : 'Daughter of'}</p><p class="text-[10.5px] mt-0.5" style="color:${textSub};">${DEMO.brideParents}</p>` : ''}
 
               <p style="font-family:${t.hFont}; color:${textSub};" class="italic text-xs mt-4 max-w-[230px] mx-auto">
                 request the pleasure of your company at their wedding
@@ -2139,15 +2191,21 @@
     icsBtn.addEventListener('click', () => {
       const title = `${DEMO.groom} & ${DEMO.bride} Wedding`;
       const location = `${DEMO.venueName}, ${DEMO.venueAddress}`;
-      const description = `Join us for the wedding celebrations of ${DEMO.groom} & ${DEMO.bride} at ${DEMO.venueName}, Udaipur.`;
-      const beginMs = Date.UTC(2027, 1, 12, 17, 0, 0);
-      const endMs = Date.UTC(2027, 1, 13, 18, 0, 0);
+      const description = `Join us for the wedding celebrations of ${DEMO.groom} & ${DEMO.bride} at ${DEMO.venueAddress || DEMO.venueName}.`;
+      const baseDt = DEMO._parsedMs ? new Date(DEMO._parsedMs) : new Date(Date.UTC(2027, 1, 12, 17, 0, 0));
+      const beginMs = Date.UTC(baseDt.getFullYear(), baseDt.getMonth(), baseDt.getDate(), 5, 30, 0);
+      const endMs = beginMs + 36 * 3600 * 1000;
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const fmtIcs = (ms) => {
+        const u = new Date(ms);
+        return `${u.getUTCFullYear()}${pad2(u.getUTCMonth() + 1)}${pad2(u.getUTCDate())}T${pad2(u.getUTCHours())}${pad2(u.getUTCMinutes())}00Z`;
+      };
       const ics = [
         'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Royal E-Invites//Wedding//EN',
         'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-        `UID:rohan-ishita-wedding-20270212-${t.id}@royaleinvites`,
-        'DTSTAMP:20261125T180000Z',
-        'DTSTART:20270212T170000Z', 'DTEND:20270213T180000Z',
+        `UID:${(customInvite?.id || 'rohan-ishita-wedding')}-${t.id}@royaleinvites`,
+        `DTSTAMP:${fmtIcs(Date.now())}`,
+        `DTSTART:${fmtIcs(beginMs)}`, `DTEND:${fmtIcs(endMs)}`,
         `SUMMARY:${title}`,
         `DESCRIPTION:${description}`,
         `LOCATION:${location}`,
