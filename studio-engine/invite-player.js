@@ -186,7 +186,7 @@
   /* -------------------------------------------------------------------
    * YOUTUBE MUSIC PLAYER (CUSTOMIZABLE PER INVITE) + RAGA FALLBACK
    * ------------------------------------------------------------------- */
-  const YT_VIDEO_ID = (customInvite && customInvite.musicYoutubeId) ? customInvite.musicYoutubeId : 'qbgXpKVZVnE';
+  const YT_VIDEO_ID = window.INVITE_DEFAULT_MUSIC_ID || ((customInvite && customInvite.musicYoutubeId) ? customInvite.musicYoutubeId : 'qbgXpKVZVnE');
   const isFileProtocol = window.location.protocol === 'file:';
 
   const FallbackSynthAudio = {
@@ -332,7 +332,7 @@
     },
 
     start(fromUserGesture) {
-      if (this.hasError || isFileProtocol) {
+      if (this.hasError) {
         this.playing = true;
         FallbackSynthAudio.start();
         this.updateUI();
@@ -924,7 +924,7 @@
         <p style="font-family:${t.hFont}; color:${t.darkTheme ? '#ffffff' : t.dark};" class="text-xl italic">${DEMO.month}</p>
         <p class="text-[11px] tracking-[0.28em] mt-0.5" style="color:${t.gold};">${DEMO.year}</p>
         <div class="w-12 h-[1px] my-2.5" style="background:${t.gold}; opacity:0.5;"></div>
-        <p class="text-[10px] opacity-85" style="color:${t.darkTheme ? '#f5efe6' : t.dark};">${DEMO.muhurat} &bull; ${DEMO.venueName}</p>
+        <p class="text-[10px] opacity-85 max-w-[190px] leading-snug" style="color:${t.darkTheme ? '#f5efe6' : t.dark};">${DEMO.muhurat}${DEMO.dateRevealVenue === false ? '' : ` &bull; ${DEMO.venueName}`}</p>
       </div>
     `;
   }
@@ -1734,7 +1734,7 @@
             <div class="h-32 relative overflow-hidden" style="background:${f.bg};">
               <img src="${f.image}" alt="${f.name}" class="w-full h-full object-cover ${f.objectPos || 'object-center'}" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"></div>
-              <span class="absolute bottom-2 right-3 w-7 h-7 rounded-full bg-white/90 text-gray-800 flex items-center justify-center shadow-sm">${f.iconSvg}</span>
+              <span class="absolute bottom-2 right-3 w-7 h-7 rounded-full bg-white/90 text-gray-800 flex items-center justify-center shadow-sm">${f.iconSvg || '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3c1.8 2.2 2.5 3.8 1.6 5.4-.5.9-1.6 1.4-1.6 1.4s-1.1-.5-1.6-1.4C9.5 6.8 10.2 5.2 12 3zM4 13c0 4 3.6 7 8 7s8-3 8-7H4zM8 20h8" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</span>
             </div>
             <div class="p-4 text-center">
               <p class="text-[9px] uppercase tracking-widest font-semibold" style="color:${t.gold};">${f.date} &bull; ${f.time}</p>
@@ -1872,7 +1872,7 @@
    * RENDER COMPLETE INVITE
    * ------------------------------------------------------------------- */
   function animateTypedNames() {
-    ['sim-groom', 'sim-bride'].forEach((id, groupIdx) => {
+    (DEMO.brideFirst ? ['sim-bride', 'sim-groom'] : ['sim-groom', 'sim-bride']).forEach((id, groupIdx) => {
       const el = document.getElementById(id);
       if (!el) return;
       const txt = el.textContent.trim();
@@ -2024,11 +2024,12 @@
 
     phoneScroll.innerHTML = `
       <section class="invite-hero">
+        ${DEMO.brideFirst ? `<div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">${Array.from({length:14}, (_,i) => `<span class="design3-falling-flower" style="left:${5 + ((i * 37) % 91)}%;animation-delay:-${(i * 0.73) % 8}s;animation-duration:${7 + (i % 4)}s;">✿</span>`).join('')}</div>` : ''}
         <div class="w-full border-[1.5px] p-1.5 flex ${frameRadius}" style="border-color:${t.gold}; background:${t.darkTheme ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.55)'};">
           <div class="relative w-full border border-dashed overflow-hidden flex flex-col items-center justify-between py-6 px-4 text-center ${frameRadius}" style="border-color:${t.gold}88;">
-            <div class="hero-bg-zoom absolute -inset-4 opacity-[0.14] pointer-events-none">
+            ${DEMO.hideHeroPhoto ? '' : `<div class="hero-bg-zoom absolute -inset-4 opacity-[0.14] pointer-events-none">
               <img src="../assets/story/story-1.jpg" alt="" class="w-full h-full object-cover object-[50%_55%] filter blur-[0.5px]" />
-            </div>
+            </div>`}
             <div class="hero-bg-zoom absolute -inset-4 opacity-30 pointer-events-none"
                  style="background:radial-gradient(circle at 30% 25%,${t.lightGold},transparent 45%),radial-gradient(circle at 75% 70%,${t.accent},transparent 50%);"></div>
 
@@ -2040,13 +2041,11 @@
             </div>
 
             <div class="relative z-10 my-auto py-3">
-              <h1 id="sim-groom" style="font-family:${DEMO.isHindi ? "'Noto Serif Devanagari', serif" : t.nFont}; color:${textMain}; letter-spacing:${DEMO.isHindi ? 'normal' : ''};" class="text-[36px] leading-tight">${DEMO.groom}</h1>
-              ${DEMO.groomParents ? `<p class="text-[8px] tracking-[0.22em] uppercase opacity-75 mt-1" style="color:${textSub};">${DEMO.isHindi ? 'चिरंजीव (वर)' : 'Son of'}</p><p class="text-[10.5px] mt-0.5" style="color:${textSub};">${DEMO.groomParents}</p>` : ''}
-
-              <p style="font-family:${t.hFont}; color:${t.gold};" class="text-2xl italic my-2">&amp;</p>
-
-              <h2 id="sim-bride" style="font-family:${DEMO.isHindi ? "'Noto Serif Devanagari', serif" : t.nFont}; color:${textMain}; letter-spacing:${DEMO.isHindi ? 'normal' : ''};" class="text-[36px] leading-tight">${DEMO.bride}</h2>
-              ${DEMO.brideParents ? `<p class="text-[8px] tracking-[0.22em] uppercase opacity-75 mt-1" style="color:${textSub};">${DEMO.isHindi ? 'सौभाग्यकांक्षिणी (वधू)' : 'Daughter of'}</p><p class="text-[10.5px] mt-0.5" style="color:${textSub};">${DEMO.brideParents}</p>` : ''}
+              ${(() => {
+                const bride = `<h1 id="sim-bride" style="font-family:${DEMO.isHindi ? "'Noto Serif Devanagari', serif" : t.nFont}; color:${textMain}; letter-spacing:${DEMO.isHindi ? 'normal' : ''};" class="text-[36px] leading-tight">${DEMO.bride}</h1>${DEMO.brideParents ? `<p class="text-[8px] tracking-[0.22em] uppercase opacity-75 mt-1" style="color:${textSub};">${DEMO.isHindi ? 'सौभाग्यकांक्षिणी (वधू)' : 'Daughter of'}</p><p class="text-[10.5px] mt-0.5" style="color:${textSub};">${DEMO.brideParents}</p>` : ''}`;
+                const groom = `<h2 id="sim-groom" style="font-family:${DEMO.isHindi ? "'Noto Serif Devanagari', serif" : t.nFont}; color:${textMain}; letter-spacing:${DEMO.isHindi ? 'normal' : ''};" class="text-[36px] leading-tight">${DEMO.groom}</h2>${DEMO.groomParents ? `<p class="text-[8px] tracking-[0.22em] uppercase opacity-75 mt-1" style="color:${textSub};">${DEMO.isHindi ? 'चिरंजीव (वर)' : 'Son of'}</p><p class="text-[10.5px] mt-0.5" style="color:${textSub};">${DEMO.groomParents}</p>` : ''}`;
+                return DEMO.brideFirst ? `${bride}<p style="font-family:${t.hFont}; color:${t.gold};" class="text-2xl italic my-2">&amp;</p>${groom}` : `${groom}<p style="font-family:${t.hFont}; color:${t.gold};" class="text-2xl italic my-2">&amp;</p>${bride}`;
+              })()}
 
               <p style="font-family:${t.hFont}; color:${textSub};" class="italic text-xs mt-4 max-w-[230px] mx-auto">
                 request the pleasure of your company at their wedding
@@ -2140,6 +2139,10 @@
         </div>
         <h3 style="font-family:${t.hFont}; color:${textMain};" class="text-xl">${DEMO.venueName}</h3>
         <p class="text-[11px] opacity-80 mt-0.5" style="color:${textSub};">${DEMO.venueAddress}</p>
+        ${(DEMO.rsvpContacts || []).length ? `<div class="mt-4 max-w-sm mx-auto rounded-2xl border px-4 py-3 text-left" style="border-color:${t.gold}66; background:${t.darkTheme ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.7)'};">
+          <p class="text-[9px] tracking-[0.22em] uppercase font-semibold text-center mb-2" style="color:${t.gold};">RSVP</p>
+          ${(DEMO.rsvpContacts || []).map((contact) => `<a href="tel:${contact.phone.replace(/[^\d+]/g, '')}" class="flex items-center justify-between gap-3 py-1.5 text-[11px]" style="color:${textSub};"><span class="font-medium">${contact.name}</span><span class="font-semibold tracking-wide" style="color:${t.main};">${contact.phone}</span></a>`).join('')}
+        </div>` : ''}
         <div class="mt-4 flex flex-col gap-2">
           <a href="${DEMO.mapsUrl}" target="_blank" rel="noopener noreferrer"
              class="py-2.5 rounded-full text-[10px] font-semibold tracking-[0.2em] uppercase text-white shadow" style="background:${t.main};">
@@ -2214,14 +2217,21 @@
       icsBtn.style.background = t.main;
       icsBtn.style.color = '#ffffff';
     };
-    try {
-      if (localStorage.getItem(CAL_STORE_KEY) === '1') markCalSaved();
-    } catch (e) {}
+    if (!DEMO.googleCalendarUrl) {
+      try {
+        if (localStorage.getItem(CAL_STORE_KEY) === '1') markCalSaved();
+      } catch (e) {}
+    }
 
     icsBtn.addEventListener('click', () => {
       const title = `${DEMO.groom} & ${DEMO.bride} Wedding`;
       const location = `${DEMO.venueName}, ${DEMO.venueAddress}`;
       const description = `Join us for the wedding celebrations of ${DEMO.groom} & ${DEMO.bride} at ${DEMO.venueAddress || DEMO.venueName}.`;
+      if (DEMO.googleCalendarUrl) {
+        window.open(DEMO.googleCalendarUrl, '_blank', 'noopener,noreferrer');
+        showToast('Opening Google Calendar...');
+        return;
+      }
       const baseDt = DEMO._parsedMs ? new Date(DEMO._parsedMs) : new Date(Date.UTC(2027, 1, 12, 17, 0, 0));
       const beginMs = Date.UTC(baseDt.getFullYear(), baseDt.getMonth(), baseDt.getDate(), 5, 30, 0);
       const endMs = beginMs + 36 * 3600 * 1000;

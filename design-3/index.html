@@ -10,12 +10,74 @@
   <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Amita:wght@700&family=Arapey:ital@0;1&family=Ballet:opsz@16..72&family=Berkshire+Swash&family=Birthstone+Bounce:wght@500&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400&family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=Corinthia:wght@700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@400;600;700&family=DM+Serif+Display:ital@0;1&family=Dancing+Script:wght@600;700&family=Della+Respira&family=Forum&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Gilda+Display&family=Gloock&family=Great+Vibes&family=Imperial+Script&family=Italiana&family=Italianno&family=Kaushan+Script&family=Libre+Caslon+Display&family=Marcellus&family=Marcellus+SC&family=Montserrat:wght@300;400;500;600;700&family=Parisienne&family=Petit+Formal+Script&family=Pinyon+Script&family=Playfair+Display+SC:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Prata&family=Rozha+One&family=Sacramento&family=Tangerine:wght@700&family=WindSong:wght@500&family=Yeseva+One&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="../studio-engine/invite-player.css?v=20261127e" />
+  <style>
+    @keyframes design3-petal-fall {
+      0% { transform: translate3d(0,-24px,0) rotate(0deg); opacity: 0; }
+      12% { opacity: .55; }
+      85% { opacity: .42; }
+      100% { transform: translate3d(22px,760px,0) rotate(260deg); opacity: 0; }
+    }
+    .design3-falling-flower { position:absolute; top:-20px; z-index:20; pointer-events:none; color:#d98098; font-size:11px; line-height:1; animation:design3-petal-fall 8s linear infinite; }
+  </style>
 </head>
 <body>
   <script>window.INVITE_THEME_ID = "01";</script>
   <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
   <script src="../studio-engine/saas-store.js?v=20261128b"></script>
   <script src="../studio-engine/themes.js?v=20261127e"></script>
-  <script src="../studio-engine/invite-player.js?v=20261128a"></script>
+  <script>
+    // Design 3 is personalized to the supplied Shreyash and Alisha invitation.
+    (() => {
+      const d = window.STUDIO_ENGINE_DATA?.DEMO;
+      if (!d) return;
+      const calendarParams = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: 'Shreyash Itankar & Alisha Tidke Wedding Celebrations',
+        dates: '20261204T120000/20261205T230000',
+        ctz: 'Asia/Kolkata',
+        location: 'Jalaram Lawns, Gondia, Maharashtra 441601',
+        details: '4 Dec 2026 — Carnival & Haldi, 12:00 PM (Lavender or sky blue); Sangeet, 7:00 PM (Western or Indo-western).\n5 Dec 2026 — Sakharpuda, 11:00 AM; Band Baja Barat, 5:00 PM; Varmala Ceremony & Reception, 7:00 PM onwards (Jewel tones).'
+      });
+      Object.assign(d, {
+        rsvpContacts: [
+          { name: 'Kishor Tidke', phone: '9617770652' },
+          { name: 'Aakash Tidke', phone: '9175961707' }
+        ],
+        groom: 'Shreyash Itankar',
+        bride: 'Alisha Tidke',
+        groomParents: 'Mr Ajay Itankar & Mrs Sandhya Itankar',
+        brideParents: 'Mr Kishor Tidke & Mrs Kiran Tidke',
+        weekday: 'Friday', dayNum: '4', month: 'December', year: '2026',
+        fullDate: 'Friday, 4 December 2026',
+        _parsedMs: new Date('2026-12-04T11:00:00+05:30').getTime(),
+        googleCalendarUrl: `https://calendar.google.com/calendar/render?${calendarParams}`,
+        muhurat: 'Carnival & Haldi · 12:00 PM',
+        dateRevealVenue: false,
+        venueName: 'Jalaram Lawns',
+        venueAddress: 'Jalaram Lawns, Gondia, Maharashtra 441601',
+        venuePhotoUrl: '', hideVenuePhoto: true,
+        hideHeroPhoto: false, brideFirst: true,
+        mapsUrl: 'https://maps.google.com/?q=Jalaram+Lawns,+Gondia,+Maharashtra+441601',
+        mapsEmbedUrl: 'https://www.google.com/maps?q=Jalaram+Lawns,+Gondia,+Maharashtra+441601&output=embed',
+        closing: 'We can’t wait to celebrate with you! Your presence will make our special days even more meaningful.',
+        hideDefaultStory: true, hasCustomStory: false,
+        reception: {
+          date: 'Saturday, 5 December 2026',
+          time: '7:00 PM onwards · Varmala Ceremony & Reception',
+          place: 'Jalaram Lawns, Gondia, Maharashtra 441601',
+          dressCode: 'Indian wedding finery · Jewel tones'
+        },
+        functions: [
+          { id: 'haldi', dayIdx: 0, dayLabel: 'Day 1 · 4 December', name: 'Carnival & Haldi', date: 'Friday, 4 December 2026', time: '12:00 PM', place: 'Jalaram Lawns, Gondia', dress: 'Festive attire · Lavender or sky blue', color: '#eab308', bg: 'linear-gradient(135deg,#facc15,#fef08a)', image: '../assets/functions/func-haldi.jpg', objectPos: 'object-[50%_35%]' },
+          { id: 'sangeet', dayIdx: 0, dayLabel: 'Day 1 · 4 December', name: 'Sangeet', date: 'Friday, 4 December 2026', time: '7:00 PM', place: 'Jalaram Lawns, Gondia', dress: 'Glamorous western or Indo-western', color: '#a855f7', bg: 'linear-gradient(135deg,#7e22ce,#ec4899)', image: '../assets/functions/func-sangeet.jpg', objectPos: 'object-[50%_40%]' },
+          { id: 'sakharpuda', dayIdx: 1, dayLabel: 'Day 2 · 5 December', name: 'Sakharpuda', date: 'Saturday, 5 December 2026', time: '11:00 AM', place: 'Jalaram Lawns, Gondia', dress: 'Festive Indian attire', color: '#65a30d', bg: 'linear-gradient(135deg,#84cc16,#d9f99d)', image: '../assets/functions/func-ghat.jpg', objectPos: 'object-center' },
+          { id: 'baraat', dayIdx: 1, dayLabel: 'Day 2 · 5 December', name: 'Band Baja Barat', date: 'Saturday, 5 December 2026', time: '5:00 PM', place: 'Jalaram Lawns, Gondia', dress: 'Indian wedding finery', color: '#ea580c', bg: 'linear-gradient(135deg,#ea580c,#fdba74)', image: '../assets/functions/func-pheras.jpg', objectPos: 'object-[50%_45%]' },
+          { id: 'varmala', dayIdx: 1, dayLabel: 'Day 2 · 5 December', name: 'Varmala Ceremony & Reception', date: 'Saturday, 5 December 2026', time: '7:00 PM onwards', place: 'Jalaram Lawns, Gondia', dress: 'Indian wedding finery · Jewel tones', color: '#991b1b', bg: 'linear-gradient(135deg,#991b1b,#d97706)', image: '../assets/functions/func-pheras.jpg', objectPos: 'object-[50%_45%]' }
+        ]
+      });
+    })();
+  </script>
+  <script>window.INVITE_DEFAULT_MUSIC_ID = 'zr2LK75_r94';</script>
+  <script src="../studio-engine/invite-player.js?v=20261128e"></script>
 </body>
 </html>
