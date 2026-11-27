@@ -60,9 +60,12 @@
   }
 
   /* -------------------------------------------------------------------
-   * WEB AUDIO INDIAN RAGA WEDDING MELODY
+   * DESIGN 01 YOUTUBE MUSIC PLAYER (Video ID: qbgXpKVZVnE) + RAGA FALLBACK
    * ------------------------------------------------------------------- */
-  const WeddingAudio = {
+  const YT_VIDEO_ID = 'qbgXpKVZVnE';
+  const isFileProtocol = window.location.protocol === 'file:';
+
+  const FallbackSynthAudio = {
     ctx: null,
     master: null,
     playing: false,
@@ -83,9 +86,8 @@
         if (this.playing) return;
         this.playing = true;
         this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-        this.master.gain.exponentialRampToValueAtTime(0.08, this.ctx.currentTime + 1.2);
+        this.master.gain.exponentialRampToValueAtTime(0.08, this.ctx.currentTime + 1.0);
         this.loop();
-        this.updateUI();
       } catch (e) {}
     },
     loop() {
@@ -93,7 +95,6 @@
       const now = this.ctx.currentTime;
       const freq = this.notes[this.phrase[this.step % this.phrase.length]];
       this.step++;
-
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
@@ -105,21 +106,6 @@
       gain.connect(this.master);
       osc.start(now);
       osc.stop(now + 1.5);
-
-      if (this.step % 4 === 1) {
-        const drone = this.ctx.createOscillator();
-        const dGain = this.ctx.createGain();
-        drone.type = 'sine';
-        drone.frequency.setValueAtTime(130.81, now);
-        dGain.gain.setValueAtTime(0.0001, now);
-        dGain.gain.linearRampToValueAtTime(0.14, now + 0.6);
-        dGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
-        drone.connect(dGain);
-        dGain.connect(this.master);
-        drone.start(now);
-        drone.stop(now + 2.9);
-      }
-
       this.timer = setTimeout(() => this.loop(), 680);
     },
     stop() {
@@ -129,12 +115,153 @@
         this.master.gain.cancelScheduledValues(this.ctx.currentTime);
         this.master.gain.linearRampToValueAtTime(0.0001, this.ctx.currentTime + 0.35);
       }
+    }
+  };
+
+  const WeddingAudio = {
+    player: null,
+    isReady: false,
+    playing: false,
+    pendingPlay: false,
+    hasError: false,
+    verifyTimer: null,
+    apiLoaded: false,
+
+    initYouTube(skipLoad) {
+      if (skipLoad || this.apiLoaded) return;
+      this.apiLoaded = true;
+      const prevReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (typeof prevReady === 'function') {
+          try { prevReady(); } catch (e) {}
+        }
+        this.onAPIReady();
+      };
+      if (typeof YT !== 'undefined' && YT.Player) {
+        this.onAPIReady();
+        return;
+      }
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = () => { this.hasError = true; };
+      document.head.appendChild(tag);
+    },
+
+    onAPIReady() {
+      if (typeof YT === 'undefined' || !YT.Player || this.player) return;
+      const playerVars = {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        loop: 1,
+        playlist: YT_VIDEO_ID,
+        playsinline: 1,
+        rel: 0,
+        modestbranding: 1,
+        enablejsapi: 1
+      };
+      if (!isFileProtocol && window.location.origin && window.location.origin !== 'null') {
+        playerVars.origin = window.location.origin;
+      }
+      this.player = new YT.Player('sim-yt-player', {
+        height: '220',
+        width: '220',
+        videoId: YT_VIDEO_ID,
+        playerVars,
+        events: {
+          onReady: () => {
+            this.isReady = true;
+            try {
+              this.player.setVolume(75);
+              if (this.pendingPlay) {
+                this.pendingPlay = false;
+                this.start(true);
+              }
+            } catch (e) {}
+          },
+          onError: () => {
+            this.hasError = true;
+            this.pendingPlay = false;
+            clearTimeout(this.verifyTimer);
+            if (this.playing) FallbackSynthAudio.start();
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.PLAYING) {
+              clearTimeout(this.verifyTimer);
+              this.hasError = false;
+              this.playing = true;
+              FallbackSynthAudio.stop();
+              this.updateUI();
+            } else if (event.data === YT.PlayerState.PAUSED) {
+              clearTimeout(this.verifyTimer);
+              this.playing = false;
+              this.updateUI();
+            } else if (event.data === YT.PlayerState.ENDED) {
+              try {
+                this.player.seekTo(0);
+                this.player.playVideo();
+              } catch (e) {}
+            }
+          }
+        }
+      });
+    },
+
+    start(fromUserGesture) {
+      if (this.hasError || isFileProtocol) {
+        this.playing = true;
+        FallbackSynthAudio.start();
+        this.updateUI();
+        return;
+      }
+      if (!this.isReady || !this.player) {
+        this.pendingPlay = true;
+        this.playing = true;
+        this.updateUI();
+        return;
+      }
+      try {
+        this.player.unMute();
+        this.player.setVolume(75);
+        this.player.playVideo();
+        this.playing = true;
+        this.updateUI();
+        clearTimeout(this.verifyTimer);
+        this.verifyTimer = setTimeout(() => {
+          if (!this.player || typeof this.player.getPlayerState !== 'function') return;
+          const st = this.player.getPlayerState();
+          if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING) {
+            if (fromUserGesture) FallbackSynthAudio.start();
+          }
+        }, 2000);
+      } catch (e) {
+        this.playing = true;
+        FallbackSynthAudio.start();
+        this.updateUI();
+      }
+    },
+
+    stop() {
+      this.pendingPlay = false;
+      this.playing = false;
+      clearTimeout(this.verifyTimer);
+      FallbackSynthAudio.stop();
+      if (this.isReady && this.player) {
+        try { this.player.pauseVideo(); } catch (e) {}
+      }
       this.updateUI();
     },
+
     toggle() {
-      if (this.playing) this.stop();
-      else this.start();
+      if (this.playing) {
+        this.stop();
+        showToast('Music paused');
+      } else {
+        this.start(true);
+        showToast('Playing wedding song...');
+      }
     },
+
     updateUI() {
       const lbl = document.getElementById('sim-sound-label');
       if (lbl) lbl.textContent = this.playing ? 'Sound On' : 'Sound Off';
@@ -168,6 +295,7 @@
         </symbol>
       </defs>
     </svg>
+    <div id="sim-yt-wrap" aria-hidden="true"><div id="sim-yt-player"></div></div>
     <div id="studio-toast" role="status" aria-live="polite"></div>
     <div class="invite-viewport" style="background:radial-gradient(circle at 50% 25%, ${activeTheme.bg2}, #1b0b10);">
       <div id="phone-screen" class="invite-shell">
@@ -1913,6 +2041,7 @@
     tapTarget.addEventListener('click', () => {
       if (isOpened) return;
       isOpened = true;
+      WeddingAudio.start(true);
       openingStage.classList.add('opened');
       const med = openingStage.querySelector('.open-medallion');
       if (med) med.style.opacity = '0';
@@ -1977,5 +2106,6 @@
   document.getElementById('sim-replay').addEventListener('click', () => renderInvite(activeTheme));
   document.getElementById('sim-sound').addEventListener('click', () => WeddingAudio.toggle());
 
+  WeddingAudio.initYouTube(isThumbMode || isReelMode);
   renderInvite(activeTheme);
 })();

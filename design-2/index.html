@@ -71,7 +71,7 @@
       height: 100vh;
     }
 
-    /* Hidden YouTube IFrame Player Container (220x220 inside viewport prevents browser throttling) */
+    /* Off-screen YouTube IFrame Player Container (prevents mobile Video Assistant download/settings overlays) */
     #yt-player-wrap {
       position: fixed;
       width: 220px;
@@ -79,6 +79,7 @@
       left: -9999px;
       top: -9999px;
       opacity: 0.001;
+      clip-path: inset(50%);
       pointer-events: none;
       overflow: hidden;
       z-index: -1;

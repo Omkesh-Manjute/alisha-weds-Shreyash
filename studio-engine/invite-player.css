@@ -378,3 +378,17 @@ body.thumb-mode .open-hint-wrap {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Off-screen YouTube IFrame Player Container (prevents mobile Video Assistant overlays) */
+#sim-yt-wrap {
+  position: fixed;
+  width: 220px;
+  height: 220px;
+  left: -9999px;
+  top: -9999px;
+  opacity: 0.001;
+  clip-path: inset(50%);
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+}
