@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design 23: Rajputana Haveli — Royal E-Invites</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Great+Vibes&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sandstone: '#fdf6e8',
+            parchment: '#f4e3c3',
+            raja: '#7b111e',
+            rajadark: '#4a0811',
+            zari: '#c89232',
+            zarilight: '#f6d992',
+            peacock: '#0c4f54',
+            espresso: '#2f1215'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            display: ['"Cinzel"', 'Georgia', 'serif'],
+            royal: ['"Cinzel Decorative"', 'Georgia', 'serif'],
+            script: ['"Great Vibes"', 'cursive'],
+            sans: ['"Montserrat"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: 'Montserrat', system-ui, sans-serif;
+      color: #2f1215;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(200, 146, 50, 0.25), transparent 55%),
+        linear-gradient(180deg, #24070c 0%, #160307 100%);
+      overflow-x: hidden;
+    }
+    body.locked { overflow: hidden; height: 100dvh; }
+    body.reel-mode .top-controls { display: none !important; }
+
+    /* Offscreen YouTube container — Design 01 music with zero mobile video overlay */
+    #yt-player-wrap {
+      position: fixed;
+      width: 220px;
+      height: 220px;
+      left: -9999px;
+      top: -9999px;
+      opacity: 0.001;
+      clip-path: inset(50%);
+      pointer-events: none;
+      overflow: hidden;
+      z-index: -1;
+    }
+
+    .invite-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      background-color: #fdf6e8;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.62);
+      overflow-x: hidden;
+    }
+
+    /* Warm sandstone & gold royal brocade background */
+    .jaali-bg {
+      background-color: #fdf6e8;
+      background-image:
+        radial-gradient(circle at 14px 14px, rgba(200, 146, 50, 0.16) 1.4px, transparent 1.6px),
+        radial-gradient(circle at 28px 28px, rgba(123, 17, 30, 0.08) 1.2px, transparent 1.4px),
+        linear-gradient(180deg, #fdf6e8 0%, #f7e9cd 48%, #fdf5e4 100%);
+      background-size: 28px 28px, 28px 28px, 100% 100%;
+    }
+
+    /* Top Controls */
+    .top-controls {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 20px);
+      max-width: 420px;
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .ctrl-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(47, 18, 21, 0.88);
+      color: #fdf6e8;
+      border: 1px solid rgba(246, 217, 146, 0.6);
+      backdrop-filter: blur(8px);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      transition: transform 0.2s ease, background 0.2s ease;
+      text-decoration: none;
+    }
+    .ctrl-pill:hover { transform: translateY(-1px); background: #4a0811; }
+    .ctrl-pill.playing { border-color: #f6d992; background: #7b111e; }
+
+    /* ==================== OPENING STAGE: REAL CARVED PALACE GATE ==================== */
+    #opening-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #1b0509 0%, #2d0b12 100%);
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+    #opening-overlay.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .palace-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Proportional facade locked to 805:1200 image geometry so cutouts match 1:1 */
+    .palace-facade {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+      aspect-ratio: 805 / 1200;
+      transition: transform 1.25s cubic-bezier(0.24, 0.84, 0.34, 1), opacity 0.75s ease;
+      transform-origin: 50% 62%;
+    }
+    .palace-facade.zooming {
+      transform: scale(2.55);
+      opacity: 0;
+    }
+
+    /* Exact pixel-mapped doorway box inside 805x1200 (X: 255..557, Y: 486..1004) */
+    .doorway-opening {
+      position: absolute;
+      left: 31.677%;
+      top: 40.5%;
+      width: 37.5155%;
+      height: 43.1667%;
+      perspective: 1100px;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .courtyard-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      overflow: hidden;
+      background: #1a070b;
+    }
+    .courtyard-glow img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      filter: brightness(1.08);
+      transform: scale(1.06);
+      transition: transform 1.6s ease;
+    }
+    .opened .courtyard-glow img {
+      transform: scale(1.16);
+    }
+
+    .real-door-leaf {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      z-index: 15;
+      backface-visibility: hidden;
+      transition: transform 1.65s cubic-bezier(0.25, 0.85, 0.32, 1), filter 1.2s ease;
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.65);
+    }
+    .real-door-l {
+      left: 0;
+      transform-origin: left center;
+    }
+    .real-door-r {
+      right: 0;
+      transform-origin: right center;
+    }
+    .real-door-leaf img {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+    }
+    .opened .real-door-l {
+      transform: rotateY(-108deg);
+      filter: brightness(0.72);
+    }
+    .opened .real-door-r {
+      transform: rotateY(108deg);
+      filter: brightness(0.72);
+    }
+
+    /* Carved sandstone arch, 4 Jharokha windows (khidki) & marigold toran sit in front of doors */
+    .palace-frame-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    /* Floating Royal Invite Plaque & Tap Prompt */
+    .gate-banner {
+      position: absolute;
+      bottom: 3.2%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      width: 84%;
+      max-width: 340px;
+      text-align: center;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .opened .gate-banner {
+      opacity: 0;
+      transform: translateX(-50%) translateY(10px);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    .tap-ring { animation: pulseRing 1.9s ease-out infinite; }
+
+    /* Hero & Confetti Canvases */
+    #hero-canvas, #fx-canvas {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #hero-canvas { position: absolute; z-index: 6; }
+    #fx-canvas { position: fixed; z-index: 120; }
+
+    /* Carved Mehrab Jharokha Frame */
+    .mehrab-card {
+      border-radius: 155px 155px 22px 22px;
+      border: 2.5px solid #c89232;
+      background: rgba(253, 246, 232, 0.94);
+      backdrop-filter: blur(6px);
+      box-shadow:
+        0 20px 55px rgba(24, 5, 9, 0.55),
+        inset 0 0 0 5px #fdf6e8,
+        inset 0 0 0 6.5px rgba(200, 146, 50, 0.72);
+    }
+
+    @keyframes slowKen {
+      0%, 100% { transform: scale(1.02); }
+      50% { transform: scale(1.08); }
+    }
+    .hero-bg-anim { animation: slowKen 16s ease-in-out infinite; }
+
+    /* Kalash Date Veil */
+    .kalash-seal { transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease; }
+    .date-revealed .kalash-seal { transform: rotate(360deg) scale(0.4); opacity: 0; pointer-events: none; }
+    .date-veil-l, .date-veil-r { transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease; }
+    .date-revealed .date-veil-l { transform: translateX(-105%); opacity: 0; }
+    .date-revealed .date-veil-r { transform: translateX(105%); opacity: 0; }
+
+    /* Animated dashed palace route */
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+    .animated-route { stroke-dasharray: 6 6; animation: dashFlow 1.3s linear infinite; }
+    @keyframes pinPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .map-pin-bounce { animation: pinPulse 2s ease-in-out infinite; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 150;
+      background: #4a0811;
+      color: #fdf6e8;
+      border: 1px solid rgba(246, 217, 146, 0.75);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body class="locked">
+
+  <!-- Crisp Traditional Ganesh Ji Vector Symbol -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+    <defs>
+      <symbol id="ganesh-emblem" viewBox="0 0 100 100">
+        <path d="M50 8 C46.5 12 46.5 16 50 18.5 C53.5 16 53.5 12 50 8 Z" fill="currentColor"/>
+        <path d="M40 22 C43 18.5 57 18.5 60 22 C57 24.5 43 24.5 40 22 Z" fill="currentColor"/>
+        <path d="M35 28 C40 23.5 60 23.5 65 28 C61 31 39 31 35 28 Z" fill="currentColor"/>
+        <path d="M31 35 C38 30 62 30 69 35 C65 37.5 35 37.5 31 35 Z" fill="currentColor"/>
+        <path d="M31 40 C19 36 11 42 13 54 C14.5 62 21 67 27 65 C22 61 21 53 27 48 C29 46 31 43 31 40 Z" fill="currentColor"/>
+        <path d="M69 40 C81 36 89 42 87 54 C85.5 62 79 67 73 65 C78 61 79 53 73 48 C71 46 69 43 69 40 Z" fill="currentColor"/>
+        <path d="M35 39 C41 36 59 36 65 39 C68 43 67 51 62 56 C57 61 52 66 53 73 C54 78 58 80 62 78 C66 76 67 71 64 68 C61.5 66 58.5 68 59.5 71 C56 72 56 66 60 64 C66 61 73 66 72 75 C71 84 61 90 51 88 C41 86 38 77 41 67 C43 61 45 58 43 54 C38 51 33 46 35 39 Z" fill="currentColor"/>
+        <path d="M44 43 Q50 40.5 56 43" stroke="#fdf6e8" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.9"/>
+        <circle cx="50" cy="48.5" r="1.5" fill="#fdf6e8" opacity="0.95"/>
+        <path d="M39 51.5 Q42.5 54 46 51.5" stroke="#fdf6e8" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+        <path d="M54 51.5 Q57.5 54 61 51.5" stroke="#fdf6e8" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="yt-player-wrap" aria-hidden="true"><div id="yt-player"></div></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Top Controls -->
+  <div class="top-controls">
+    <a id="catalog-back-btn" href="../#designs" class="ctrl-pill">
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Catalog</span>
+    </a>
+    <div class="flex items-center gap-1.5">
+      <button id="replay-btn" type="button" class="ctrl-pill">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Replay</span>
+      </button>
+      <button id="music-toggle" type="button" class="ctrl-pill">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <span id="music-label">Sound Off</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. OPENING STAGE: AUTHENTIC CARVED HAVELI PALACE GATES & KHIDKI       -->
+  <!-- ===================================================================== -->
+  <div id="opening-overlay" aria-label="Royal Rajasthani Palace Gate">
+    <div id="palace-viewport" class="palace-viewport" role="button" tabindex="0" aria-label="Tap carved palace gate to open">
+      <div id="palace-facade" class="palace-facade">
+        <!-- Real Inside Courtyard Revealed Behind Swinging Wooden Doors -->
+        <div class="doorway-opening">
+          <div class="courtyard-glow">
+            <img src="../assets/rajasthani/raj-haveli-arch.jpg" alt="Illuminated Haveli Courtyard" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/35 flex flex-col items-center justify-center p-2 text-center">
+              <p class="font-display text-[8px] tracking-[0.22em] uppercase text-zarilight">Padharo Sa</p>
+              <p class="font-script text-lg text-white leading-none mt-1">Rohan &amp; Ishita</p>
+            </div>
+          </div>
+
+          <!-- Real Carved Wooden & Brass Left Palace Door Leaf -->
+          <div class="real-door-leaf real-door-l">
+            <img src="../assets/rajasthani/raj-door-left.jpg" alt="" />
+          </div>
+
+          <!-- Real Carved Wooden & Brass Right Palace Door Leaf -->
+          <div class="real-door-leaf real-door-r">
+            <img src="../assets/rajasthani/raj-door-right.jpg" alt="" />
+          </div>
+        </div>
+
+        <!-- Carved Sandstone Arch, 4 Jharokha Lattice Windows (Khidki) & Marigold Toran Foreground -->
+        <img src="../assets/rajasthani/raj-gate-frame.webp" alt="Carved Sandstone Haveli Gate and Jharokha Windows" class="palace-frame-overlay" />
+
+        <!-- Bottom Royal Crest Banner + Tap Cue -->
+        <div id="gate-banner" class="gate-banner">
+          <div class="inline-flex flex-col items-center px-5 py-2.5 rounded-2xl bg-[#2a080e]/90 border border-zarilight/75 backdrop-blur-md shadow-[0_14px_34px_rgba(0,0,0,0.55)]">
+            <p class="text-[8.5px] font-display tracking-[0.26em] uppercase text-zarilight">Shubh Vivaah &bull; Udaipur</p>
+            <p class="font-script text-[26px] text-white leading-none mt-1">Rohan &amp; Ishita</p>
+            <div class="mt-2 flex items-center gap-2">
+              <span class="relative flex items-center justify-center w-5 h-5">
+                <span class="tap-ring absolute inset-0 rounded-full border border-zarilight"></span>
+                <span class="w-2 h-2 rounded-full bg-zarilight"></span>
+              </span>
+              <span class="text-[9.5px] font-semibold tracking-[0.2em] uppercase text-zarilight">Tap Palace Gate to Enter</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTINUOUS INVITATION SHELL                                      -->
+  <!-- ===================================================================== -->
+  <main class="invite-shell jaali-bg relative z-10">
+
+    <!-- 1. ILLUMINATED UDAIPUR PALACE COURTYARD HERO -->
+    <section class="relative min-h-[100dvh] flex flex-col items-center justify-center px-4 pt-16 pb-10 text-center overflow-hidden">
+      <div class="absolute inset-0 overflow-hidden pointer-events-none">
+        <img src="../assets/rajasthani/raj-haveli-arch.jpg" alt="Royal Haveli Courtyard" class="hero-bg-anim w-full h-full object-cover object-center" />
+        <div class="absolute inset-0 bg-gradient-to-b from-[#1e060a]/65 via-[#2a090f]/45 to-[#fdf6e8]"></div>
+      </div>
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+
+      <!-- Carved Gold Mehrab Card Inside Courtyard -->
+      <div class="relative z-10 w-full max-w-[336px] mehrab-card px-5 pt-6 pb-8">
+        <!-- Royal Mewar Twin-Elephants & Golden Kalash Miniature Crest -->
+        <div class="w-24 h-24 mx-auto rounded-2xl overflow-hidden border-2 border-zari shadow-[0_6px_18px_rgba(123,17,30,0.22)] mb-2.5">
+          <img src="../assets/rajasthani/raj-elephant-crest.jpg" alt="Royal Mewar Elephants & Golden Kalash Crest" class="w-full h-full object-cover" />
+        </div>
+
+        <p class="text-[9px] font-display tracking-[0.26em] uppercase font-bold text-zari">Padharo Mhare Des</p>
+
+        <!-- Couple Portrait Arch -->
+        <div class="w-36 h-40 mx-auto my-3 rounded-t-full rounded-b-xl overflow-hidden border-2 border-zari shadow-md relative">
+          <img src="../assets/story/story-5.jpg" alt="Rohan and Ishita" class="w-full h-full object-cover object-[50%_42%]" />
+          <div class="absolute inset-0 bg-gradient-to-t from-rajadark/40 via-transparent to-transparent"></div>
+        </div>
+
+        <p class="text-[8.5px] tracking-[0.22em] uppercase text-espresso/75 font-semibold">Together With Their Families</p>
+        <h1 class="font-script text-[42px] text-raja leading-none mt-2">Rohan Verma</h1>
+        <p class="text-[9.5px] text-espresso/80 mt-0.5">S/o Mr. Suresh Verma &amp; Mrs. Meera Verma</p>
+
+        <div class="my-1.5 flex items-center justify-center gap-2 text-zari font-serif italic text-lg">
+          <span class="w-6 h-[1px] bg-zari/55"></span>&amp;<span class="w-6 h-[1px] bg-zari/55"></span>
+        </div>
+
+        <h2 class="font-script text-[42px] text-raja leading-none">Ishita Kapoor</h2>
+        <p class="text-[9.5px] text-espresso/80 mt-0.5">D/o Mr. Arvind Kapoor &amp; Mrs. Priya Kapoor</p>
+
+        <p class="font-serif italic text-[13.5px] text-espresso/85 mt-3">
+          invite you to celebrate their royal Mewar wedding amidst chandeliers, folk songs &amp; palace courtyards
+        </p>
+
+        <a href="#save-the-date" class="inline-flex flex-col items-center gap-1 mt-3.5 text-[9px] font-semibold tracking-[0.22em] uppercase text-raja/85">
+          <span>Scroll Down</span>
+          <svg class="w-4 h-4 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <!-- 2. SHUBH MUHURAT: KALASH SEAL SCROLL + DIRECT ADD TO CALENDAR -->
+    <section id="save-the-date" class="px-5 py-12 text-center border-t border-zari/30">
+      <p class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Lagna Patrika &bull; Shubh Muhurat</p>
+      <h2 class="font-royal text-2xl text-raja mt-1 mb-5">Save the Date</h2>
+
+      <div id="date-reveal-box" class="relative w-72 h-52 mx-auto rounded-2xl border-2 border-zari bg-white shadow-xl overflow-hidden cursor-pointer select-none">
+        <div class="w-full h-full flex flex-col items-center justify-center p-5 bg-gradient-to-br from-[#fffdf8] to-[#f4e0bc]">
+          <p class="text-[9.5px] font-display tracking-[0.24em] uppercase font-bold text-zari">Friday &bull; Magh Shukla</p>
+          <p class="font-display text-5xl font-bold text-raja leading-none my-1">12</p>
+          <p class="font-serif italic text-2xl text-espresso">February 2027</p>
+          <div class="w-16 h-[1px] bg-zari/65 my-2"></div>
+          <p class="text-[10.5px] font-semibold text-peacock">Pheras 10:30 PM &bull; Fateh Prakash Palace</p>
+        </div>
+
+        <div class="date-veil-l absolute inset-y-0 left-0 w-1/2 z-10 border-r border-zarilight/70"
+             style="background:repeating-linear-gradient(135deg,#7b111e 0 12px,#520912 12px 24px);"></div>
+        <div class="date-veil-r absolute inset-y-0 right-0 w-1/2 z-10 border-l border-zarilight/70"
+             style="background:repeating-linear-gradient(45deg,#7b111e 0 12px,#520912 12px 24px);"></div>
+
+        <div class="kalash-seal absolute inset-0 z-20 flex flex-col items-center justify-center text-white">
+          <div class="w-16 h-16 rounded-full bg-sandstone border-2 border-zari shadow-xl flex items-center justify-center text-raja">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M8 4h8l-1 3h2a4 4 0 0 1 2 7.46V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-4.54A4 4 0 0 1 7 7h2L8 4z"/>
+              <path d="M12 2v2M9 12h6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="mt-2 px-3 py-1 rounded-full bg-black/55 text-[9px] font-semibold tracking-[0.18em] uppercase text-zarilight">Tap Kalash to Unveil</span>
+        </div>
+      </div>
+
+      <!-- Live Countdown -->
+      <div class="mt-6 inline-flex items-baseline gap-3 px-5 py-3 rounded-2xl bg-white border border-zari/55 shadow-sm">
+        <div><span id="cd-d" class="font-display text-xl font-bold text-raja">00</span><span class="text-[8px] uppercase ml-0.5 text-espresso/70">Days</span></div>
+        <span class="text-zari">&bull;</span>
+        <div><span id="cd-h" class="font-display text-xl font-bold text-raja">00</span><span class="text-[8px] uppercase ml-0.5 text-espresso/70">Hrs</span></div>
+        <span class="text-zari">&bull;</span>
+        <div><span id="cd-m" class="font-display text-xl font-bold text-raja">00</span><span class="text-[8px] uppercase ml-0.5 text-espresso/70">Min</span></div>
+        <span class="text-zari">&bull;</span>
+        <div><span id="cd-s" class="font-display text-xl font-bold text-raja">00</span><span class="text-[8px] uppercase ml-0.5 text-espresso/70">Sec</span></div>
+      </div>
+
+      <div class="mt-5">
+        <button id="add-calendar-btn" type="button"
+                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-raja bg-white text-raja text-[10.5px] font-semibold tracking-[0.18em] uppercase shadow-sm hover:bg-raja hover:text-white transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3"/>
+            <path d="M16 3v4M8 3v4M3 10h18M12 14v4M10 16h4" stroke-linecap="round"/>
+          </svg>
+          <span id="add-calendar-label">Add to Calendar</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. PREM KATHA: JHAROKHA ARCH DECK -->
+    <section class="px-5 py-12 text-center border-t border-zari/30">
+      <p class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Prem Katha</p>
+      <h2 class="font-royal text-2xl text-raja mt-1 mb-5">Our Royal Journey</h2>
+
+      <div id="story-card-wrap" class="w-64 mx-auto mehrab-card bg-white p-2.5 shadow-xl">
+        <div class="aspect-[4/5] rounded-t-[136px] rounded-b-xl overflow-hidden relative bg-parchment">
+          <img id="story-img" src="../assets/story/story-1.jpg" alt="Our Story" class="w-full h-full object-cover object-[50%_55%] transition-all duration-300" />
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 text-left text-white">
+            <p id="story-title" class="font-serif italic text-xl leading-tight">First Glance</p>
+            <p id="story-sub" class="text-[9px] tracking-[0.2em] uppercase text-zarilight mt-0.5">Udaipur Courtyard</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3 mt-4">
+        <button id="story-prev" type="button" aria-label="Previous memory"
+                class="w-9 h-9 rounded-full border border-zari bg-white text-raja flex items-center justify-center hover:bg-raja hover:text-white transition-colors cursor-pointer">&larr;</button>
+        <div id="story-dots" class="flex items-center gap-1.5"></div>
+        <button id="story-next" type="button" aria-label="Next memory"
+                class="w-9 h-9 rounded-full border border-zari bg-white text-raja flex items-center justify-center hover:bg-raja hover:text-white transition-colors cursor-pointer">&rarr;</button>
+      </div>
+    </section>
+
+    <!-- 4. SHAHI UTSAV: ROYAL CELEBRATIONS -->
+    <section class="px-4 py-12 text-center border-t border-zari/30">
+      <p class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Shahi Utsav</p>
+      <h2 class="font-royal text-2xl text-raja mt-1 mb-4">Royal Celebrations</h2>
+
+      <div id="fest-tabs" class="flex items-center justify-center flex-wrap gap-1.5 mb-5">
+        <button type="button" data-day="all" class="fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-raja text-white cursor-pointer">All</button>
+        <button type="button" data-day="0" class="fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border border-zari bg-white text-raja cursor-pointer">10 Feb</button>
+        <button type="button" data-day="1" class="fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border border-zari bg-white text-raja cursor-pointer">11 Feb</button>
+        <button type="button" data-day="2" class="fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border border-zari bg-white text-raja cursor-pointer">12 Feb</button>
+      </div>
+
+      <div id="fest-list" class="grid grid-cols-1 gap-4 text-left"></div>
+    </section>
+
+    <!-- 5. LAKESIDE ROYAL MANDAP & GRAND DARBAR RECEPTION -->
+    <section class="px-5 py-10 text-center border-t border-zari/30">
+      <div class="rounded-3xl overflow-hidden border-2 border-zari bg-rajadark text-sandstone shadow-2xl">
+        <div class="relative h-56 overflow-hidden">
+          <img src="../assets/rajasthani/raj-palace-mandap.jpg" alt="Lakeside Royal Wedding Mandap Udaipur" class="w-full h-full object-cover object-center" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-rajadark via-rajadark/20 to-transparent"></div>
+          <div class="absolute bottom-3 inset-x-4 text-center">
+            <p class="text-[9px] font-display tracking-[0.26em] uppercase text-zarilight">Lake Pichola Sunset Mandap</p>
+            <h2 class="font-royal text-2xl text-white mt-0.5">Grand Darbar Reception</h2>
+          </div>
+        </div>
+        <div class="p-6 pt-3">
+          <div class="w-14 h-[1px] bg-zarilight/55 mx-auto mb-3"></div>
+          <p class="font-serif italic text-xl text-zarilight">Saturday, 13 February 2027</p>
+          <p class="text-xs text-sandstone/90 mt-1.5">8:00 PM onwards &bull; Royal Dinner &amp; Folk Gala</p>
+          <p class="text-xs text-zarilight mt-0.5">Durbar Hall, Fateh Prakash Palace, Udaipur</p>
+          <span class="inline-block mt-4 px-4 py-1.5 rounded-full border border-zarilight/55 bg-white/10 text-[9.5px] font-semibold tracking-[0.16em] uppercase text-zarilight">
+            Dress Code: Royal Bandhgala &amp; Sarees
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. LOCATION: FATEH PRAKASH PALACE PHOTO + ANIMATED ARROW ROUTE + LIVE MAP -->
+    <section class="px-5 py-10 text-center border-t border-zari/30">
+      <p class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Royal Venue</p>
+      <h2 class="font-royal text-2xl text-raja mt-1 mb-4">How to Reach</h2>
+
+      <a href="https://maps.google.com/?q=Fateh+Prakash+Palace+Udaipur" target="_blank" rel="noopener noreferrer"
+         class="block relative rounded-2xl overflow-hidden border-2 border-zari shadow-lg mb-4 bg-[#1d060b]">
+        <img src="../assets/venues/fateh-prakash-palace.jpg" alt="Fateh Prakash Palace Udaipur"
+             class="w-full h-48 object-cover object-center block" loading="lazy" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none"></div>
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <marker id="d23-route-arrow" viewBox="0 0 12 12" refX="8" refY="6" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M1 2 L10 6 L1 10 z" fill="#ffffff" stroke="#7b111e" stroke-width="1"/>
+            </marker>
+          </defs>
+          <path class="animated-route" d="M44 128 Q138 118 232 76" stroke="#ffffff" stroke-width="3.4" fill="none" stroke-linecap="round"
+                marker-end="url(#d23-route-arrow)" style="filter:drop-shadow(0 1px 4px rgba(0,0,0,0.65));"/>
+          <circle cx="44" cy="128" r="5.5" fill="#f6d992" stroke="#ffffff" stroke-width="2" style="filter:drop-shadow(0 1px 4px rgba(0,0,0,0.55));"/>
+          <g class="map-pin-bounce" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,0.55));">
+            <path d="M250 38c-9 0-16 7-16 16 0 11 16 25 16 25s16-14 16-25c0-9-7-16-16-16z" fill="#7b111e" stroke="#ffffff" stroke-width="1.8"/>
+            <circle cx="250" cy="54" r="5.2" fill="#ffffff"/>
+          </g>
+        </svg>
+        <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 text-left">
+          <div class="bg-white/95 px-3 py-1.5 rounded-xl shadow">
+            <p class="text-[11px] font-bold text-espresso">Fateh Prakash Palace</p>
+            <p class="text-[9px] text-espresso/65">Tap route to open in Maps</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-raja text-white text-[9px] font-bold uppercase tracking-wider shadow">Udaipur</span>
+        </div>
+      </a>
+
+      <div class="relative rounded-2xl overflow-hidden border border-zari/75 shadow-md mb-4 bg-white">
+        <div class="relative w-full h-44 bg-parchment">
+          <iframe title="Google Map of Fateh Prakash Palace"
+                  src="https://www.google.com/maps?q=Fateh+Prakash+Palace,+City+Palace+Complex,+Lake+Pichola,+Udaipur+313001&output=embed"
+                  class="w-full h-full border-0 block"
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"
+                  allowfullscreen>
+          </iframe>
+        </div>
+        <a href="https://maps.google.com/?q=Fateh+Prakash+Palace+Udaipur" target="_blank" rel="noopener noreferrer"
+           class="flex items-center justify-between gap-2 px-3.5 py-2 bg-white border-t border-zari/25 text-left">
+          <span class="text-[11px] font-bold text-espresso truncate">City Palace Complex, Lake Pichola</span>
+          <span class="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-raja shrink-0">Open Maps</span>
+        </a>
+      </div>
+
+      <h3 class="font-display text-lg font-semibold text-raja">Fateh Prakash Palace</h3>
+      <p class="text-[11px] text-espresso/75 mt-0.5">City Palace Complex, Lake Pichola, Udaipur 313001</p>
+
+      <div class="mt-4 flex flex-col gap-2">
+        <a href="https://maps.google.com/?q=Fateh+Prakash+Palace+Udaipur" target="_blank" rel="noopener noreferrer"
+           class="py-2.5 rounded-full bg-raja text-white text-[10.5px] font-semibold tracking-[0.18em] uppercase shadow hover:bg-rajadark transition-colors">
+          Get Directions
+        </a>
+        <button id="copy-addr-btn" type="button"
+                class="py-2.5 rounded-full border border-zari bg-white text-raja text-[10.5px] font-semibold tracking-[0.18em] uppercase cursor-pointer hover:bg-parchment transition-colors">
+          Copy Venue Address
+        </button>
+      </div>
+    </section>
+
+    <!-- 7. RSVP & ROYAL BLESSING -->
+    <section class="px-5 pt-8 pb-16 text-center border-t border-zari/30">
+      <p class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Kindly Respond</p>
+      <h2 class="font-royal text-2xl text-raja mt-1 mb-4">Will You Grace Us?</h2>
+
+      <form id="rsvp-form" class="space-y-2.5 max-w-[290px] mx-auto">
+        <input id="rsvp-name" type="text" required placeholder="Your Full Name"
+               class="w-full px-4 py-2.5 rounded-full border border-zari/70 bg-white text-xs text-espresso focus:outline-none focus:border-raja" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="submit" data-ans="Attending" class="rsvp-act py-2.5 rounded-full bg-raja text-white text-[10px] font-semibold uppercase tracking-wider shadow cursor-pointer">Attending</button>
+          <button type="submit" data-ans="Sending Blessings" class="rsvp-act py-2.5 rounded-full border border-zari bg-white text-raja text-[10px] font-semibold uppercase tracking-wider cursor-pointer">Sending Blessings</button>
+        </div>
+        <p id="rsvp-msg" class="hidden text-[11px] font-semibold text-peacock pt-1"></p>
+      </form>
+
+      <div class="mt-10 pt-6 border-t border-zari/30">
+        <svg class="w-10 h-10 mx-auto text-raja mb-2" aria-hidden="true"><use href="#ganesh-emblem"></use></svg>
+        <p class="font-serif italic text-xl text-raja">Padharo Sa &mdash; We Can&rsquo;t Wait to Celebrate!</p>
+        <p class="text-[9.5px] font-display tracking-[0.22em] uppercase text-zari font-bold mt-2">With Love, Verma &amp; Kapoor Families</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
+  <script src="../studio-engine/saas-store.js?v=20261127f"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const qs = new URLSearchParams(window.location.search);
+      const isReelMode = qs.get('reel') === '1';
+      if (isReelMode) document.body.classList.add('reel-mode');
+      if (window.self !== window.top) {
+        const backBtn = document.getElementById('catalog-back-btn');
+        if (backBtn) backBtn.style.display = 'none';
+      }
+
+      const inviteParam = qs.get('invite') || qs.get('preview') || '';
+      const activeInvite = window.__ROYAL_SERVER_INVITE__ || (inviteParam && window.ROYAL_SAAS ? window.ROYAL_SAAS.getInviteById(inviteParam) : null);
+      const isPreviewMode = qs.has('preview') || (activeInvite && !activeInvite.paid);
+
+      if (isPreviewMode && !isReelMode) {
+        const wm = document.createElement('div');
+        wm.id = 'draft-watermark';
+        wm.className = 'fixed top-14 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-rajadark/90 border border-zarilight text-zarilight text-[9.5px] font-semibold tracking-[0.14em] uppercase shadow-lg pointer-events-none whitespace-nowrap';
+        wm.textContent = 'Draft Preview • Pay to Unlock Link';
+        document.body.appendChild(wm);
+      }
+
+      function applyCustomInvite(inv) {
+        if (!inv) return;
+        document.title = `${inv.groom} & ${inv.bride} — Royal E-Invites`;
+        const shortPair = `${inv.groom.split(' ')[0]} & ${inv.bride.split(' ')[0]}`;
+        document.querySelectorAll('p').forEach((p) => {
+          if (p.textContent.trim() === 'Rohan & Ishita') p.textContent = shortPair;
+        });
+        const h1 = document.querySelector('h1.font-script');
+        const h2 = document.querySelector('h2.font-script');
+        if (h1) h1.textContent = inv.groom;
+        if (h2) h2.textContent = inv.bride;
+        const dateCard = document.querySelector('#date-reveal-box');
+        if (dateCard && inv.dateText) {
+          const dayEl = dateCard.querySelector('.text-5xl');
+          const monthEl = dateCard.querySelector('.text-2xl');
+          const subVenue = dateCard.querySelector('.text-peacock');
+          const m = inv.dateText.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+\s+\d{4})/i);
+          if (m && dayEl && monthEl) {
+            dayEl.textContent = m[1];
+            monthEl.textContent = m[2];
+          } else if (monthEl) {
+            monthEl.textContent = inv.dateText;
+          }
+          if (subVenue && inv.venue) {
+            subVenue.textContent = `Celebrations • ${inv.venue}`;
+          }
+        }
+      }
+
+      if (activeInvite) {
+        applyCustomInvite(activeInvite);
+      } else if (inviteParam && window.ROYAL_SAAS?.fetchInviteByIdAsync) {
+        window.ROYAL_SAAS.fetchInviteByIdAsync(inviteParam).then((inv) => {
+          if (inv) applyCustomInvite(inv);
+        });
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+      }
+
+      /* -------------------------------------------------------------------
+       * DESIGN YOUTUBE MUSIC (CUSTOMIZABLE PER INVITE)
+       * ------------------------------------------------------------------- */
+      const YT_VIDEO_ID = (activeInvite && activeInvite.musicYoutubeId) ? activeInvite.musicYoutubeId : 'qbgXpKVZVnE';
+      const isFile = window.location.protocol === 'file:';
+      const musicBtn = document.getElementById('music-toggle');
+      const musicLabel = document.getElementById('music-label');
+
+      const YouTubeMusic = {
+        player: null,
+        isReady: false,
+        playing: false,
+        pending: false,
+        hasError: false,
+
+        init(skip) {
+          if (skip) return;
+          window.onYouTubeIframeAPIReady = () => this.onAPIReady();
+          const tag = document.createElement('script');
+          tag.src = 'https://www.youtube.com/iframe_api';
+          tag.onerror = () => { this.hasError = true; };
+          document.head.appendChild(tag);
+        },
+
+        onAPIReady() {
+          if (typeof YT === 'undefined' || !YT.Player || this.player) return;
+          const vars = { autoplay: 0, controls: 0, disablekb: 1, loop: 1, playlist: YT_VIDEO_ID, playsinline: 1, rel: 0, modestbranding: 1, enablejsapi: 1 };
+          if (!isFile && window.location.origin !== 'null') vars.origin = window.location.origin;
+          this.player = new YT.Player('yt-player', {
+            height: '220',
+            width: '220',
+            videoId: YT_VIDEO_ID,
+            playerVars: vars,
+            events: {
+              onReady: () => {
+                this.isReady = true;
+                try {
+                  this.player.setVolume(75);
+                  if (this.pending) { this.pending = false; this.play(); }
+                } catch (e) {}
+              },
+              onError: () => { this.hasError = true; },
+              onStateChange: (ev) => {
+                if (ev.data === YT.PlayerState.PLAYING) {
+                  this.playing = true;
+                  this.syncUI();
+                } else if (ev.data === YT.PlayerState.PAUSED) {
+                  this.playing = false;
+                  this.syncUI();
+                } else if (ev.data === YT.PlayerState.ENDED) {
+                  try { this.player.seekTo(0); this.player.playVideo(); } catch (e) {}
+                }
+              }
+            }
+          });
+        },
+
+        play() {
+          this.playing = true;
+          this.syncUI();
+          if (this.hasError || isFile) return;
+          if (!this.isReady || !this.player) { this.pending = true; return; }
+          try {
+            this.player.unMute();
+            this.player.setVolume(75);
+            this.player.playVideo();
+          } catch (e) {}
+        },
+
+        pause() {
+          this.pending = false;
+          this.playing = false;
+          this.syncUI();
+          if (this.isReady && this.player) {
+            try { this.player.pauseVideo(); } catch (e) {}
+          }
+        },
+
+        toggle() {
+          if (this.playing) { this.pause(); showToast('Music paused'); }
+          else { this.play(); showToast('Playing wedding song...'); }
+        },
+
+        syncUI() {
+          if (musicLabel) musicLabel.textContent = this.playing ? 'Sound On' : 'Sound Off';
+          musicBtn?.classList.toggle('playing', this.playing);
+        }
+      };
+
+      YouTubeMusic.init(isReelMode);
+      musicBtn?.addEventListener('click', () => YouTubeMusic.toggle());
+
+      /* -------------------------------------------------------------------
+       * PETAL & ZARI CONFETTI PARTICLES
+       * ------------------------------------------------------------------- */
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let fxParts = [];
+      let fxRaf = null;
+
+      function resizeFx() {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      }
+      resizeFx();
+      window.addEventListener('resize', resizeFx);
+
+      function spawnBurst(n = 60) {
+        const colors = ['#f6d992', '#c89232', '#7b111e', '#e67e22', '#fff7df'];
+        for (let i = 0; i < n; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2 + Math.random() * 5.8;
+          fxParts.push({
+            x: window.innerWidth / 2,
+            y: window.innerHeight * 0.56,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2.6,
+            r: 3 + Math.random() * 4.5,
+            a: 1,
+            c: colors[i % colors.length]
+          });
+        }
+        if (!fxRaf) tickFx();
+      }
+
+      function tickFx() {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        fxParts = fxParts.filter((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.12;
+          p.a -= 0.015;
+          if (p.a <= 0) return false;
+          fxCtx.globalAlpha = p.a;
+          fxCtx.fillStyle = p.c;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          fxCtx.fill();
+          return true;
+        });
+        if (fxParts.length) fxRaf = requestAnimationFrame(tickFx);
+        else fxRaf = null;
+      }
+
+      /* Floating Hero Golden Embers */
+      const heroCanvas = document.getElementById('hero-canvas');
+      const hCtx = heroCanvas.getContext('2d');
+      const dots = Array.from({ length: 28 }, () => ({
+        x: Math.random() * 440,
+        y: Math.random() * 820,
+        r: 1.5 + Math.random() * 2.8,
+        vy: 0.3 + Math.random() * 0.5,
+        c: Math.random() > 0.35 ? 'rgba(246,217,146,0.68)' : 'rgba(230,126,34,0.52)'
+      }));
+
+      function tickHero() {
+        heroCanvas.width = heroCanvas.parentElement.clientWidth || 440;
+        heroCanvas.height = heroCanvas.parentElement.clientHeight || 820;
+        hCtx.clearRect(0, 0, heroCanvas.width, heroCanvas.height);
+        dots.forEach((d) => {
+          d.y -= d.vy;
+          if (d.y < -10) { d.y = heroCanvas.height + 10; d.x = Math.random() * heroCanvas.width; }
+          hCtx.fillStyle = d.c;
+          hCtx.beginPath();
+          hCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          hCtx.fill();
+        });
+        requestAnimationFrame(tickHero);
+      }
+      tickHero();
+
+      /* -------------------------------------------------------------------
+       * 1. REAL CARVED PALACE GATE OPENING & REPLAY
+       * ------------------------------------------------------------------- */
+      const overlay = document.getElementById('opening-overlay');
+      const viewportEl = document.getElementById('palace-viewport');
+      const facade = document.getElementById('palace-facade');
+      let opened = false;
+
+      function openPalaceGate() {
+        if (opened) return;
+        opened = true;
+        YouTubeMusic.play();
+        facade.classList.add('opened');
+        setTimeout(() => spawnBurst(68), 320);
+        setTimeout(() => {
+          facade.classList.add('zooming');
+          overlay.classList.add('is-hidden');
+          document.body.classList.remove('locked');
+        }, 1950);
+      }
+
+      viewportEl?.addEventListener('click', openPalaceGate);
+      document.getElementById('replay-btn')?.addEventListener('click', () => {
+        opened = false;
+        facade.classList.remove('opened', 'zooming');
+        overlay.classList.remove('is-hidden');
+        document.body.classList.add('locked');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      });
+
+      /* -------------------------------------------------------------------
+       * 2. DATE REVEAL + COUNTDOWN + DIRECT ADD TO CALENDAR
+       * ------------------------------------------------------------------- */
+      const revealBox = document.getElementById('date-reveal-box');
+      revealBox?.addEventListener('click', () => {
+        if (!revealBox.classList.contains('date-revealed')) {
+          revealBox.classList.add('date-revealed');
+          spawnBurst(38);
+        }
+      });
+
+      const targetTime = new Date('2027-02-12T22:30:00+05:30').getTime();
+      function updateCountdown() {
+        const diff = Math.max(0, targetTime - Date.now());
+        document.getElementById('cd-d').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+        document.getElementById('cd-h').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+        document.getElementById('cd-m').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+        document.getElementById('cd-s').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+      }
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+
+      const calBtn = document.getElementById('add-calendar-btn');
+      const calLabel = document.getElementById('add-calendar-label');
+      const CAL_KEY = 'royal_einvites_cal_design23';
+      function markCalSaved() {
+        if (calLabel) calLabel.textContent = 'Added to Calendar';
+        calBtn?.classList.remove('bg-white', 'text-raja');
+        calBtn?.classList.add('bg-raja', 'text-white');
+      }
+      try { if (localStorage.getItem(CAL_KEY) === '1') markCalSaved(); } catch (e) {}
+
+      calBtn?.addEventListener('click', () => {
+        const title = 'Rohan & Ishita Royal Udaipur Wedding';
+        const location = 'Fateh Prakash Palace, City Palace Complex, Lake Pichola, Udaipur 313001';
+        const description = 'Royal wedding celebrations of Rohan Verma & Ishita Kapoor at Fateh Prakash Palace, Udaipur.';
+        const beginMs = Date.UTC(2027, 1, 12, 17, 0, 0);
+        const endMs = Date.UTC(2027, 1, 13, 18, 0, 0);
+        const ics = [
+          'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Royal E-Invites//Rajputana Haveli//EN',
+          'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+          'UID:rohan-ishita-haveli-20270212@royaleinvites',
+          'DTSTAMP:20261127T100000Z',
+          'DTSTART:20270212T170000Z', 'DTEND:20270213T180000Z',
+          `SUMMARY:${title}`, `DESCRIPTION:${description}`, `LOCATION:${location}`,
+          'STATUS:CONFIRMED', 'END:VEVENT', 'END:VCALENDAR'
+        ].join('\r\n');
+
+        const ua = navigator.userAgent || '';
+        const isAndroid = /Android/i.test(ua);
+        const isApple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+        try { localStorage.setItem(CAL_KEY, '1'); } catch (e) {}
+        markCalSaved();
+
+        if (isAndroid) {
+          const intentUrl =
+            `intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;` +
+            `S.title=${encodeURIComponent(title)};S.eventLocation=${encodeURIComponent(location)};` +
+            `S.description=${encodeURIComponent(description)};l.beginTime=${beginMs};l.endTime=${endMs};end`;
+          try { (window.top || window).location.href = intentUrl; } catch (e) { window.location.href = intentUrl; }
+          showToast('Opening your phone Calendar...');
+          return;
+        }
+        if (isApple) {
+          const dataUri = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+          try { (window.top || window).location.href = dataUri; } catch (e) { window.location.href = dataUri; }
+          showToast('Opening Calendar app...');
+          return;
+        }
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Rohan-Ishita-Rajputana-Haveli.ics';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        showToast('Wedding event saved for Calendar');
+      });
+
+      /* -------------------------------------------------------------------
+       * 3. STORY DECK
+       * ------------------------------------------------------------------- */
+      const stories = [
+        { img: '../assets/story/story-1.jpg', title: 'First Glance', sub: 'Udaipur Courtyard', pos: 'object-[50%_60%]' },
+        { img: '../assets/story/story-2.jpg', title: 'Under the Stars', sub: 'Rooftop Evening', pos: 'object-[50%_40%]' },
+        { img: '../assets/story/story-3.jpg', title: 'By the Sea', sub: 'Golden Sunset', pos: 'object-[50%_35%]' },
+        { img: '../assets/story/story-4.jpg', title: 'Palace Steps', sub: 'City of Lakes', pos: 'object-[50%_38%]' },
+        { img: '../assets/story/story-5.jpg', title: 'Forever Begins', sub: 'The Royal Proposal', pos: 'object-[50%_50%]' }
+      ];
+      let sIdx = 0;
+      const storyImg = document.getElementById('story-img');
+      const storyTitle = document.getElementById('story-title');
+      const storySub = document.getElementById('story-sub');
+      const storyDots = document.getElementById('story-dots');
+
+      function renderStory() {
+        const s = stories[sIdx];
+        storyImg.src = s.img;
+        storyImg.className = `w-full h-full object-cover ${s.pos} transition-all duration-300`;
+        storyTitle.textContent = s.title;
+        storySub.textContent = s.sub;
+        storyDots.innerHTML = stories.map((_, i) =>
+          `<button type="button" data-si="${i}" aria-label="Slide ${i + 1}" class="h-1.5 rounded-full transition-all cursor-pointer ${i === sIdx ? 'w-5 bg-raja' : 'w-1.5 bg-zari/45'}"></button>`
+        ).join('');
+        storyDots.querySelectorAll('button').forEach((b) => {
+          b.addEventListener('click', () => { sIdx = Number(b.dataset.si); renderStory(); });
+        });
+      }
+      renderStory();
+      document.getElementById('story-prev')?.addEventListener('click', () => { sIdx = (sIdx - 1 + stories.length) % stories.length; renderStory(); });
+      document.getElementById('story-next')?.addEventListener('click', () => { sIdx = (sIdx + 1) % stories.length; renderStory(); });
+
+      /* -------------------------------------------------------------------
+       * 4. SHAHI UTSAV FESTIVITIES
+       * ------------------------------------------------------------------- */
+      const events = [
+        { day: '0', name: 'Mata Pujan', date: 'Wed, 10 Feb', time: '10:00 AM', place: 'Verma Residence, Fatehpura, Udaipur', dress: 'Traditional Rajwadi', img: '../assets/functions/func-mata.jpg' },
+        { day: '0', name: 'Haldi Utsav', date: 'Wed, 10 Feb', time: '3:00 PM', place: 'Garden Lawns, Fateh Prakash Palace', dress: 'Marigold Yellow', img: '../assets/functions/func-haldi.jpg' },
+        { day: '1', name: 'Royal Mehendi', date: 'Thu, 11 Feb', time: '12:00 Noon', place: 'The Courtyard, Fateh Prakash Palace', dress: 'Emerald & Leheriya', img: '../assets/functions/func-mehendi.jpg' },
+        { day: '1', name: 'Sangeet Mehfil', date: 'Thu, 11 Feb', time: '7:30 PM', place: 'Darbar Hall, Fateh Prakash Palace', dress: 'Royal Indo-Western', img: '../assets/functions/func-sangeet.jpg' },
+        { day: '2', name: 'Ghat Sthapana', date: 'Fri, 12 Feb', time: '9:00 AM', place: 'Mandir Courtyard, Udaipur', dress: 'Saffron & Gold', img: '../assets/functions/func-ghat.jpg' },
+        { day: '2', name: 'Shahi Baraat & Pheras', date: 'Fri, 12 Feb', time: '7:00 PM', place: 'Lakeside Mandap, Fateh Prakash Palace', dress: 'Crimson & Zari', img: '../assets/functions/func-pheras.jpg' }
+      ];
+      const festList = document.getElementById('fest-list');
+      let activeDay = 'all';
+
+      function renderEvents() {
+        const items = activeDay === 'all' ? events : events.filter((e) => e.day === activeDay);
+        festList.innerHTML = items.map((e) => `
+          <div class="rounded-2xl bg-white border border-zari/70 shadow-md overflow-hidden flex items-stretch">
+            <div class="w-28 shrink-0 relative overflow-hidden bg-parchment border-r border-zari/40">
+              <img src="${e.img}" alt="${e.name}" class="w-full h-full object-cover" loading="lazy" />
+            </div>
+            <div class="p-3.5 flex-1 min-w-0">
+              <p class="text-[9px] font-display font-bold uppercase tracking-wider text-zari">${e.date} &bull; ${e.time}</p>
+              <h3 class="font-display text-base font-semibold text-raja mt-0.5 leading-snug">${e.name}</h3>
+              <p class="text-[11px] text-espresso/75 mt-1 leading-snug">${e.place}</p>
+              <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-parchment border border-zari/50 text-[9.5px] font-semibold text-rajadark">${e.dress}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+      renderEvents();
+
+      document.querySelectorAll('.fest-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeDay = btn.dataset.day;
+          document.querySelectorAll('.fest-tab').forEach((b) => {
+            const on = b.dataset.day === activeDay;
+            b.className = on
+              ? 'fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-raja text-white cursor-pointer'
+              : 'fest-tab px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border border-zari bg-white text-raja cursor-pointer';
+          });
+          renderEvents();
+        });
+      });
+
+      /* -------------------------------------------------------------------
+       * 5. COPY ADDRESS & RSVP
+       * ------------------------------------------------------------------- */
+      document.getElementById('copy-addr-btn')?.addEventListener('click', async () => {
+        const txt = 'Fateh Prakash Palace, City Palace Complex, Lake Pichola, Udaipur 313001';
+        try { await navigator.clipboard.writeText(txt); } catch (e) {
+          const ta = document.createElement('textarea'); ta.value = txt;
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        showToast('Palace address copied');
+      });
+
+      let rsvpAns = 'Attending';
+      document.querySelectorAll('.rsvp-act').forEach((b) => {
+        b.addEventListener('click', () => { rsvpAns = b.dataset.ans; });
+      });
+      document.getElementById('rsvp-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nm = document.getElementById('rsvp-name').value.trim();
+        const msg = document.getElementById('rsvp-msg');
+        window.ROYAL_SAAS?.recordRsvp({
+          inviteId: inviteParam || null,
+          designId: 'design-23',
+          guestName: nm,
+          response: rsvpAns
+        });
+        msg.textContent = rsvpAns === 'Attending'
+          ? `Padharo Sa, ${nm}! We look forward to celebrating with you.`
+          : `Thank you for your warm blessings, ${nm}!`;
+        msg.classList.remove('hidden');
+        if (rsvpAns === 'Attending') spawnBurst(42);
+        showToast('RSVP recorded in host dashboard');
+      });
+    })();
+  </script>
+</body>
+</html>

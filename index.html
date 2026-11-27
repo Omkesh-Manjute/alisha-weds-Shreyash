@@ -207,16 +207,23 @@
         </span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-6 text-[13px] font-medium text-muted" aria-label="Main navigation">
+      <nav class="hidden md:flex items-center gap-5 text-[13px] font-medium text-muted" aria-label="Main navigation">
         <a href="#home" class="hover:text-crimson transition-colors">Home</a>
         <a href="#designs" class="hover:text-crimson transition-colors">Designs</a>
-        <a href="#about" class="hover:text-crimson transition-colors">About</a>
-        <a href="./terms/" class="hover:text-crimson transition-colors">Terms</a>
-        <a href="./privacy/" class="hover:text-crimson transition-colors">Privacy</a>
-        <a href="#contact" class="hover:text-crimson transition-colors">Contact</a>
+        <a href="./portal/" class="hover:text-crimson transition-colors font-semibold text-crimson">Try to Free Design</a>
+        <a href="./partner/" class="hover:text-crimson transition-colors font-semibold text-crimson-deep">B2B Partner</a>
+        <a href="./admin/" class="hover:text-crimson transition-colors">Admin</a>
       </nav>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
+        <a href="./portal/#my-dashboard"
+           class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-border bg-rose-soft text-crimson-deep text-[12px] font-semibold hover:bg-rose-tint transition-colors">
+          User Portal
+        </a>
+        <a href="./partner/"
+           class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-border bg-white text-crimson-deep text-[12px] font-semibold hover:bg-rose-soft transition-colors">
+          B2B Login
+        </a>
         <button type="button" id="header-book-btn"
                 class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-crimson text-white text-[12px] font-semibold shadow-sm hover:bg-crimson-dark transition-colors cursor-pointer">
           Book Now
@@ -235,6 +242,10 @@
       <a href="#home" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Home</a>
       <a href="#designs" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Designs</a>
       <a href="#about" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">About</a>
+      <a href="./portal/" class="mobile-nav-link block px-3 py-2 rounded-lg text-white font-semibold bg-crimson hover:bg-crimson-dark">Try to Free Design (PDF + Music)</a>
+      <a href="./portal/#my-dashboard" class="mobile-nav-link block px-3 py-2 rounded-lg text-crimson-deep font-semibold hover:bg-rose-soft">User Portal &amp; RSVP Table</a>
+      <a href="./partner/" class="mobile-nav-link block px-3 py-2 rounded-lg text-crimson-deep font-semibold bg-rose-soft/70 hover:bg-rose-tint">B2B Partner Login / Sign Up</a>
+      <a href="./admin/" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Master Admin Panel</a>
       <a href="./terms/" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Terms &amp; Conditions</a>
       <a href="./privacy/" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Privacy Policy</a>
       <a href="#contact" class="mobile-nav-link block px-3 py-2 rounded-lg text-crimson font-semibold hover:bg-rose-soft">Contact &amp; Book Now</a>
@@ -262,16 +273,20 @@
           </p>
 
           <div class="mt-7 flex items-center justify-center gap-3 flex-wrap">
-            <a href="#designs"
+            <a href="./portal/"
                class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-crimson text-white text-[13px] font-semibold shadow-[0_10px_24px_rgba(142,29,48,0.26)] hover:bg-crimson-dark transition-all">
-              View Invitation Designs
+              Try to Free Design
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </a>
-            <a href="#about"
+            <a href="#designs"
+               class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-crimson/35 bg-white text-crimson-deep text-[13px] font-semibold hover:bg-rose-soft transition-all">
+              View All 23 Designs
+            </a>
+            <a href="./partner/"
                class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-rose-border bg-white text-ink text-[13px] font-semibold hover:bg-rose-soft transition-all">
-              How It Works
+              B2B Partner Portal
             </a>
           </div>
         </div>
@@ -290,7 +305,7 @@
               See Them in Motion
             </h2>
             <p class="text-[13px] sm:text-[13.5px] text-muted mt-1">
-              Hover over any phone preview to watch its step-by-step opening and interactive flow &mdash; swipe or use arrows to browse all 22 designs.
+              Hover over any phone preview to watch its step-by-step opening and interactive flow &mdash; swipe or use arrows to browse all 23 designs.
             </p>
           </div>
 
@@ -456,8 +471,11 @@
           <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-tint/70 mb-3">Quick Links</p>
           <ul class="space-y-2 text-[13px] text-rose-tint/90">
             <li><a href="#home" class="hover:text-white transition-colors">Home</a></li>
+            <li><a href="./portal/" class="hover:text-white transition-colors font-semibold">Try to Free Design (PDF + Music)</a></li>
+            <li><a href="./portal/#my-dashboard" class="hover:text-white transition-colors">User Portal &amp; RSVP Table</a></li>
+            <li><a href="./partner/" class="hover:text-white transition-colors">B2B Partner Portal</a></li>
+            <li><a href="./admin/" class="hover:text-white transition-colors">Master Admin Panel</a></li>
             <li><a href="#designs" class="hover:text-white transition-colors">Invitation Designs</a></li>
-            <li><a href="#about" class="hover:text-white transition-colors">About</a></li>
             <li><a href="#contact" class="hover:text-white transition-colors">Contact &amp; Booking</a></li>
             <li><a href="./terms/" class="hover:text-white transition-colors">Terms &amp; Conditions</a></li>
             <li><a href="./privacy/" class="hover:text-white transition-colors">Privacy Policy</a></li>

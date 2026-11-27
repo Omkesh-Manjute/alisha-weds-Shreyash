@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Royal E-Invites</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-serif: "Playfair Display", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --color-crimson: #8e1d30;
+      --color-crimson-dark: #631120;
+      --color-crimson-deep: #3b0a14;
+      --color-rose-soft: #fdf3f5;
+      --color-rose-tint: #f8e1e5;
+      --color-rose-border: #edd0d6;
+      --color-ink: #2a181c;
+      --color-muted: #6e555a;
+      --color-pearl: #fffafb;
+    }
+  </style>
+  <style>
+    * { box-sizing: border-box; }
+    html { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #2a181c; background: #fffafb; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(circle at 12% 0%, #fdecef 0%, #fffafb 42%, #fff8fa 100%); }
+  </style>
+</head>
+<body>
+
+  <header class="sticky top-0 z-50 bg-pearl/95 backdrop-blur-md border-b border-rose-border/70">
+    <div class="w-full px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="../" class="inline-flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-crimson-deep text-white flex items-center justify-center shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <span class="flex flex-col leading-none">
+          <span class="font-serif text-[19px] font-semibold text-crimson-deep">Royal E-Invites</span>
+          <span class="text-[9.5px] uppercase tracking-[0.2em] text-muted mt-0.5 font-medium">Master Admin Panel</span>
+        </span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="../portal/" class="px-4 py-2 rounded-full border border-rose-border bg-white text-[12px] font-semibold text-crimson-deep hover:bg-rose-soft">User Portal</a>
+        <a href="../partner/" class="px-4 py-2 rounded-full border border-rose-border bg-white text-[12px] font-semibold text-crimson-deep hover:bg-rose-soft">B2B Portal</a>
+        <button id="admin-logout-btn" type="button" class="hidden px-4 py-2 rounded-full bg-crimson text-white text-[12px] font-semibold hover:bg-crimson-dark cursor-pointer">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+
+    <!-- ADMIN SIGN IN GATE -->
+    <section id="admin-login-box" class="max-w-md mx-auto rounded-3xl bg-white border border-rose-border p-7 shadow-xl space-y-4">
+      <div>
+        <p class="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-crimson">Restricted Role Access</p>
+        <h1 class="font-serif text-[26px] font-semibold text-crimson-deep mt-1">Admin Panel Login</h1>
+        <p class="text-[12.5px] text-muted mt-1">Only authorized studio administrators can inspect all users, B2B KYC records, invites, and guest RSVPs.</p>
+      </div>
+
+      <form id="admin-login-form" class="space-y-3.5">
+        <div>
+          <label for="ad-id" class="block text-[11px] font-semibold uppercase tracking-wider text-crimson-deep mb-1">Admin ID</label>
+          <input id="ad-id" type="text" required placeholder="admin" class="w-full rounded-xl border border-rose-border bg-pearl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-crimson" />
+        </div>
+        <div>
+          <label for="ad-pin" class="block text-[11px] font-semibold uppercase tracking-wider text-crimson-deep mb-1">Security PIN</label>
+          <input id="ad-pin" type="password" required placeholder="Enter admin PIN" class="w-full rounded-xl border border-rose-border bg-pearl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-crimson" />
+        </div>
+        <p id="ad-err" class="hidden text-[12px] font-semibold text-crimson"></p>
+        <button type="submit" class="w-full py-3 rounded-full bg-crimson-deep text-white text-[12px] font-semibold uppercase tracking-wider hover:bg-crimson cursor-pointer">
+          Unlock Admin Panel
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-rose-border/70 flex items-center justify-between gap-2 text-[11.5px]">
+        <span class="text-muted">Local Studio Demo Credentials</span>
+        <button id="ad-fill-demo" type="button" class="font-semibold text-crimson underline cursor-pointer">Fill Demo Admin</button>
+      </div>
+    </section>
+
+    <!-- ADMIN MASTER CONSOLE -->
+    <section id="admin-console" class="hidden space-y-6">
+      <!-- Live Counters -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+        <div class="rounded-2xl bg-white border border-rose-border p-4"><p class="text-[10.5px] uppercase tracking-wider text-muted font-semibold">Visitors / Logins</p><p id="kpi-visitors" class="font-serif text-[28px] font-bold text-crimson-deep mt-1">0</p></div>
+        <div class="rounded-2xl bg-white border border-rose-border p-4"><p class="text-[10.5px] uppercase tracking-wider text-muted font-semibold">Registered Users</p><p id="kpi-users" class="font-serif text-[28px] font-bold text-crimson-deep mt-1">0</p></div>
+        <div class="rounded-2xl bg-white border border-rose-border p-4"><p class="text-[10.5px] uppercase tracking-wider text-muted font-semibold">B2B Partners</p><p id="kpi-partners" class="font-serif text-[28px] font-bold text-crimson-deep mt-1">0</p></div>
+        <div class="rounded-2xl bg-white border border-rose-border p-4"><p class="text-[10.5px] uppercase tracking-wider text-muted font-semibold">Total Invites</p><p id="kpi-invites" class="font-serif text-[28px] font-bold text-crimson-deep mt-1">0</p></div>
+        <div class="rounded-2xl bg-white border border-rose-border p-4 col-span-2 md:col-span-1"><p class="text-[10.5px] uppercase tracking-wider text-muted font-semibold">Total RSVPs</p><p id="kpi-rsvps" class="font-serif text-[28px] font-bold text-crimson-deep mt-1">0</p></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-ad-tab="rsvps" class="ad-tab px-4 py-2 rounded-full bg-crimson text-white text-[12px] font-semibold cursor-pointer">All Guest RSVPs</button>
+        <button type="button" data-ad-tab="invites" class="ad-tab px-4 py-2 rounded-full border border-rose-border bg-white text-crimson-deep text-[12px] font-semibold cursor-pointer">All Invitations</button>
+        <button type="button" data-ad-tab="users" class="ad-tab px-4 py-2 rounded-full border border-rose-border bg-white text-crimson-deep text-[12px] font-semibold cursor-pointer">Users &amp; Visitors</button>
+        <button type="button" data-ad-tab="partners" class="ad-tab px-4 py-2 rounded-full border border-rose-border bg-white text-crimson-deep text-[12px] font-semibold cursor-pointer">B2B Partners (KYC)</button>
+      </div>
+
+      <!-- Master Table Container -->
+      <div class="rounded-3xl bg-white border border-rose-border overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-[13px]">
+            <thead id="ad-thead" class="bg-rose-soft text-crimson-deep text-[11px] uppercase tracking-wider border-b border-rose-border"></thead>
+            <tbody id="ad-tbody" class="divide-y divide-rose-border/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
+  <script src="../studio-engine/saas-store.js?v=20261127g"></script>
+  <script>
+    (function () {
+      'use strict';
+      const store = window.ROYAL_SAAS;
+      let activeTab = 'rsvps';
+
+      const loginBox = document.getElementById('admin-login-box');
+      const consoleBox = document.getElementById('admin-console');
+      const logoutBtn = document.getElementById('admin-logout-btn');
+
+      document.getElementById('ad-fill-demo')?.addEventListener('click', () => {
+        document.getElementById('ad-id').value = 'admin';
+        document.getElementById('ad-pin').value = 'royal2026';
+      });
+
+      document.getElementById('admin-login-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const res = store.loginAdmin({
+          adminId: document.getElementById('ad-id').value,
+          pin: document.getElementById('ad-pin').value
+        });
+        const err = document.getElementById('ad-err');
+        if (!res.ok) {
+          err.textContent = res.error;
+          err.classList.remove('hidden');
+          return;
+        }
+        err.classList.add('hidden');
+        renderAdmin();
+      });
+
+      logoutBtn?.addEventListener('click', () => {
+        store.setSession(null);
+        renderAdmin();
+      });
+
+      document.querySelectorAll('.ad-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.adTab;
+          document.querySelectorAll('.ad-tab').forEach((b) => {
+            const on = b.dataset.adTab === activeTab;
+            b.className = on
+              ? 'ad-tab px-4 py-2 rounded-full bg-crimson text-white text-[12px] font-semibold cursor-pointer'
+              : 'ad-tab px-4 py-2 rounded-full border border-rose-border bg-white text-crimson-deep text-[12px] font-semibold cursor-pointer';
+          });
+          renderTable();
+        });
+      });
+
+      function fmt(ts) {
+        try { return new Date(ts).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+        catch (e) { return ''; }
+      }
+
+      function renderTable() {
+        const data = store.getAdminOverview();
+        if (!data) return;
+        const thead = document.getElementById('ad-thead');
+        const tbody = document.getElementById('ad-tbody');
+
+        if (activeTab === 'rsvps') {
+          thead.innerHTML = '<tr><th class="py-3 px-4">Guest Name</th><th class="py-3 px-4">Invite / Couple</th><th class="py-3 px-4">Owner</th><th class="py-3 px-4">Status</th><th class="py-3 px-4">Date</th></tr>';
+          tbody.innerHTML = data.rsvps.length
+            ? data.rsvps.map((r) => `<tr><td class="py-3 px-4 font-semibold text-crimson-deep">${r.guestName}</td><td class="py-3 px-4">${r.coupleLabel}</td><td class="py-3 px-4 text-muted">${r.ownerId || 'Public Demo'}</td><td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full bg-rose-soft border border-rose-border text-[11px] font-semibold text-crimson">${r.response}</span></td><td class="py-3 px-4 text-muted text-[12px]">${fmt(r.submittedAt)}</td></tr>`).join('')
+            : '<tr><td colspan="5" class="py-6 px-4 text-center text-muted">No RSVP submissions yet.</td></tr>';
+        } else if (activeTab === 'invites') {
+          thead.innerHTML = '<tr><th class="py-3 px-4">Couple</th><th class="py-3 px-4">Template</th><th class="py-3 px-4">Owner</th><th class="py-3 px-4">Payment &amp; Link</th><th class="py-3 px-4">Music</th></tr>';
+          tbody.innerHTML = data.invites.length
+            ? data.invites.map((i) => `<tr><td class="py-3 px-4 font-semibold text-crimson-deep">${i.groom} &amp; ${i.bride}</td><td class="py-3 px-4">${i.designId}</td><td class="py-3 px-4 text-muted">${i.ownerId} (${i.ownerRole})</td><td class="py-3 px-4">${i.paid ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">Paid &bull; Link Active</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">Draft (Unpaid)</span>'}</td><td class="py-3 px-4 text-muted text-[12px]">${i.musicLabel || ''}</td></tr>`).join('')
+            : '<tr><td colspan="5" class="py-6 px-4 text-center text-muted">No invites created yet.</td></tr>';
+        } else if (activeTab === 'users') {
+          thead.innerHTML = '<tr><th class="py-3 px-4">Name</th><th class="py-3 px-4">Contact</th><th class="py-3 px-4">Type</th><th class="py-3 px-4">Activity</th></tr>';
+          const combined = [
+            ...data.users.map((u) => ({ name: u.name, contact: u.contact, kind: 'Registered User', ts: u.createdAt })),
+            ...data.visitors.map((v) => ({ name: v.name, contact: v.contact, kind: `Login (${v.role})`, ts: v.visitedAt }))
+          ];
+          tbody.innerHTML = combined.length
+            ? combined.map((u) => `<tr><td class="py-3 px-4 font-semibold text-crimson-deep">${u.name}</td><td class="py-3 px-4">${u.contact}</td><td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full bg-rose-soft border border-rose-border text-[11px] font-semibold text-crimson">${u.kind}</span></td><td class="py-3 px-4 text-muted text-[12px]">${fmt(u.ts)}</td></tr>`).join('')
+            : '<tr><td colspan="4" class="py-6 px-4 text-center text-muted">No user logins recorded yet.</td></tr>';
+        } else {
+          thead.innerHTML = '<tr><th class="py-3 px-4">Partner Name</th><th class="py-3 px-4">Business</th><th class="py-3 px-4">Mobile</th><th class="py-3 px-4">Aadhaar KYC</th><th class="py-3 px-4">Attached File</th></tr>';
+          tbody.innerHTML = data.partners.length
+            ? data.partners.map((p) => `<tr><td class="py-3 px-4 font-semibold text-crimson-deep">${p.name}</td><td class="py-3 px-4">${p.business} (${p.role})</td><td class="py-3 px-4">+91 ${p.phone}</td><td class="py-3 px-4 font-mono text-[12px]">${p.maskedAadhaar}</td><td class="py-3 px-4 text-muted text-[12px]">${p.docName || 'Attached'}</td></tr>`).join('')
+            : '<tr><td colspan="5" class="py-6 px-4 text-center text-muted">No B2B partners registered yet.</td></tr>';
+        }
+      }
+
+      function renderAdmin() {
+        const data = store.getAdminOverview();
+        const isAdmin = Boolean(data);
+        loginBox.classList.toggle('hidden', isAdmin);
+        consoleBox.classList.toggle('hidden', !isAdmin);
+        logoutBtn.classList.toggle('hidden', !isAdmin);
+        if (!isAdmin) return;
+
+        document.getElementById('kpi-visitors').textContent = data.visitors.length;
+        document.getElementById('kpi-users').textContent = data.users.length;
+        document.getElementById('kpi-partners').textContent = data.partners.length;
+        document.getElementById('kpi-invites').textContent = data.invites.length;
+        document.getElementById('kpi-rsvps').textContent = data.rsvps.length;
+        renderTable();
+      }
+
+      window.addEventListener('royal-saas-synced', renderAdmin);
+      renderAdmin();
+      store.syncFromCloud?.();
+    })();
+  </script>
+</body>
+</html>

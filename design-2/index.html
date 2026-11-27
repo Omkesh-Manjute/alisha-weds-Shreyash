@@ -1046,13 +1046,17 @@
         <p class="text-[10px] tracking-[0.28em] uppercase text-gold-dark font-semibold">Kindly Respond</p>
         <h2 class="font-script text-[44px] text-espresso leading-tight mt-1">Will You Join Us?</h2>
 
-        <button id="rsvp-confirm-btn" type="button"
-                class="mt-5 inline-flex items-center gap-2 px-7 py-3 rounded-full bg-wine text-alabaster text-[11px] font-medium tracking-[0.2em] uppercase shadow-[0_10px_24px_rgba(110,31,47,0.25)] hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer">
-          <svg class="w-4 h-4 text-gold-light" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-          </svg>
-          <span id="rsvp-btn-text">Joyfully Accepts</span>
-        </button>
+        <div class="mt-5 max-w-[280px] mx-auto">
+          <input id="rsvp-name" type="text" placeholder="Your Full Name (for RSVP table)"
+                 class="w-full mb-3 px-4 py-2.5 rounded-full border border-gold/45 bg-white/95 text-[12px] text-espresso text-center focus:outline-none focus:border-wine" />
+          <button id="rsvp-confirm-btn" type="button"
+                  class="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-wine text-alabaster text-[11px] font-medium tracking-[0.2em] uppercase shadow-[0_10px_24px_rgba(110,31,47,0.25)] hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer">
+            <svg class="w-4 h-4 text-gold-light" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+            <span id="rsvp-btn-text">Joyfully Accepts</span>
+          </button>
+        </div>
         <p id="rsvp-confirmed-note" class="hidden text-[11.5px] text-wine mt-2.5 font-medium">
           Thank you! We are thrilled to celebrate with you.
         </p>
@@ -1145,9 +1149,33 @@
     </section>
   </main>
 
+  <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
+  <script src="../studio-engine/saas-store.js?v=20261127f"></script>
   <script>
     (function () {
       'use strict';
+
+      const saasQs = new URLSearchParams(window.location.search);
+      const inviteParam = saasQs.get('invite') || saasQs.get('preview') || '';
+      const activeInvite = window.__ROYAL_SERVER_INVITE__ || (inviteParam && window.ROYAL_SAAS ? window.ROYAL_SAAS.getInviteById(inviteParam) : null);
+      const isPreviewMode = saasQs.has('preview') || (activeInvite && !activeInvite.paid);
+
+      if (isPreviewMode && saasQs.get('reel') !== '1') {
+        const wm = document.createElement('div');
+        wm.id = 'draft-watermark';
+        wm.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:9999;padding:6px 14px;border-radius:9999px;background:rgba(110,31,47,0.92);border:1px solid #d4af37;color:#fbf8f2;font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;pointer-events:none;white-space:nowrap;';
+        wm.textContent = 'Draft Preview • Pay to Unlock Link';
+        document.body.appendChild(wm);
+      }
+
+      if (activeInvite) {
+        document.title = `${activeInvite.groom} & ${activeInvite.bride} — Royal E-Invites`;
+        const h1 = document.querySelector('h1');
+        if (h1) h1.textContent = `${activeInvite.groom.split(' ')[0]} & ${activeInvite.bride.split(' ')[0]}`;
+        const coupleHeaders = document.querySelectorAll('h2.font-script.text-wine');
+        if (coupleHeaders[0]) coupleHeaders[0].textContent = activeInvite.groom;
+        if (coupleHeaders[1]) coupleHeaders[1].textContent = activeInvite.bride;
+      }
 
       /* -------------------------------------------------------------------
        * 1. TOAST HELPER
@@ -1165,7 +1193,7 @@
       /* -------------------------------------------------------------------
        * 2. YOUTUBE MUSIC PLAYER (Video ID: qbgXpKVZVnE)
        * ------------------------------------------------------------------- */
-      const YT_VIDEO_ID = 'qbgXpKVZVnE';
+      const YT_VIDEO_ID = (activeInvite && activeInvite.musicYoutubeId) ? activeInvite.musicYoutubeId : 'qbgXpKVZVnE';
       const musicToggleBtn = document.getElementById('music-toggle');
       const isFileProtocol = window.location.protocol === 'file:';
 
@@ -1738,11 +1766,18 @@
       rsvpBtn?.addEventListener('click', (e) => {
         if (!rsvpDone) {
           rsvpDone = true;
+          const guestName = document.getElementById('rsvp-name')?.value.trim() || 'Wedding Guest';
+          window.ROYAL_SAAS?.recordRsvp({
+            inviteId: inviteParam || null,
+            designId: 'design-2',
+            guestName,
+            response: 'Attending'
+          });
           if (rsvpText) rsvpText.textContent = 'Celebration Confirmed';
           rsvpNote?.classList.remove('hidden');
           const rect = e.currentTarget.getBoundingClientRect();
           spawnSparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 42);
-          showToast('Thank you for confirming!');
+          showToast('RSVP recorded in host dashboard!');
         } else {
           showToast('We look forward to celebrating with you!');
         }

@@ -98,5 +98,34 @@ window.STUDIO_CONTACT = {
     shareMessage: `Check out ${t.designNumber} (${t.name}) from Royal E-Invites:`
   }));
 
-  window.WEDDING_DESIGNS = [...baseDesigns, ...studioDesigns];
+  const customRajasthani = {
+    id: 'design-23',
+    number: 'Design 23',
+    title: 'Rajputana Haveli',
+    category: 'Rajasthani Royal',
+    subtitle: 'Haveli Pol Doors • Kalash Reveal',
+    description:
+      'Royal Rajasthani digital invitation with carved brass-studded Haveli doors, floating Udaipur palace Jharokha arch, brass Kalash reveal, Prem Katha deck, and animated route.',
+    path: './design-23/',
+    previewType: 'opening',
+    previewImage: './assets/previews/design-23.jpg',
+    motionPoster: './assets/previews/design-23.jpg',
+    previewVideo: './assets/motion/design-23.mp4',
+    previewAlt: 'Design 23 (Rajputana Haveli) Rajasthani royal doors front opening preview',
+    theme: {
+      main: '#8c1d2b',
+      gold: '#c89438',
+      accent: '#0f5257',
+      bg1: '#fdf8f0'
+    },
+    highlights: [
+      'Haveli Doors',
+      'Kalash Reveal',
+      'Day Itinerary',
+      'Royal Song'
+    ],
+    shareMessage: 'Check out Design 23 (Rajputana Haveli) from Royal E-Invites:'
+  };
+
+  window.WEDDING_DESIGNS = [...baseDesigns, ...studioDesigns, customRajasthani];
 })();

@@ -9,6 +9,55 @@
   if (!data) return;
   const { DEMO, THEMES } = data;
 
+  const saasQs = new URLSearchParams(window.location.search);
+  const inviteParam = saasQs.get('invite') || saasQs.get('preview') || '';
+  const customInvite = window.__ROYAL_SERVER_INVITE__ || (inviteParam && window.ROYAL_SAAS ? window.ROYAL_SAAS.getInviteById(inviteParam) : null);
+  const isPreviewMode = saasQs.has('preview') || (customInvite && !customInvite.paid);
+
+  function applyCustomInviteToDemo(inv) {
+    if (!inv) return;
+    DEMO.groom = inv.groom || DEMO.groom;
+    DEMO.bride = inv.bride || DEMO.bride;
+    if (inv.dateText) {
+      DEMO.fullDate = inv.dateText;
+      const m = inv.dateText.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})/i);
+      if (m) {
+        DEMO.dayNum = m[1];
+        DEMO.month = m[2];
+        DEMO.year = m[3];
+      }
+    }
+    if (inv.venue) {
+      DEMO.venueName = inv.venue;
+      DEMO.venueAddress = inv.venue;
+    }
+    document.title = `${DEMO.groom} & ${DEMO.bride} — Royal E-Invites`;
+  }
+
+  if (customInvite) {
+    applyCustomInviteToDemo(customInvite);
+  } else if (inviteParam && window.ROYAL_SAAS?.fetchInviteByIdAsync) {
+    window.ROYAL_SAAS.fetchInviteByIdAsync(inviteParam).then((inv) => {
+      if (inv) {
+        applyCustomInviteToDemo(inv);
+        if (typeof renderInvite === 'function') renderInvite(activeTheme);
+      }
+    });
+  }
+
+  if (isPreviewMode) {
+    const addWm = () => {
+      if (document.getElementById('draft-watermark') || document.body.classList.contains('reel-mode')) return;
+      const wm = document.createElement('div');
+      wm.id = 'draft-watermark';
+      wm.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:9999;padding:6px 14px;border-radius:9999px;background:rgba(59,10,20,0.92);border:1px solid #f6d992;color:#f6d992;font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;pointer-events:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,0.28);';
+      wm.textContent = 'Draft Preview • Pay to Unlock Link';
+      document.body.appendChild(wm);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addWm);
+    else addWm();
+  }
+
   const themeId = String(window.INVITE_THEME_ID || '01').padStart(2, '0');
   const activeTheme = THEMES.find((t) => t.id === themeId) || THEMES[0];
 
@@ -60,9 +109,9 @@
   }
 
   /* -------------------------------------------------------------------
-   * DESIGN 01 YOUTUBE MUSIC PLAYER (Video ID: qbgXpKVZVnE) + RAGA FALLBACK
+   * YOUTUBE MUSIC PLAYER (CUSTOMIZABLE PER INVITE) + RAGA FALLBACK
    * ------------------------------------------------------------------- */
-  const YT_VIDEO_ID = 'qbgXpKVZVnE';
+  const YT_VIDEO_ID = (customInvite && customInvite.musicYoutubeId) ? customInvite.musicYoutubeId : 'qbgXpKVZVnE';
   const isFileProtocol = window.location.protocol === 'file:';
 
   const FallbackSynthAudio = {
@@ -2155,12 +2204,20 @@
       e.preventDefault();
       const nm = document.getElementById('sim-rsvp-name').value.trim();
       const msg = document.getElementById('sim-rsvp-msg');
+      const pathMatch = window.location.pathname.match(/design-\d+/);
+      const designSlug = pathMatch ? pathMatch[0] : `design-${Number(themeId) + 2}`;
+      window.ROYAL_SAAS?.recordRsvp({
+        inviteId: inviteParam || null,
+        designId: designSlug,
+        guestName: nm,
+        response: rsvpChoice
+      });
       msg.textContent = rsvpChoice === 'Attending'
         ? `Thank you, ${nm}! We look forward to celebrating with you.`
         : `Thank you for letting us know, ${nm}. You will be missed!`;
       msg.classList.remove('hidden');
       if (rsvpChoice === 'Attending') burstPhoneFx(t, 36);
-      showToast('RSVP response recorded');
+      showToast('RSVP response recorded in host dashboard');
     });
   }
 

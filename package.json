@@ -1,0 +1,13 @@
+{
+  "name": "royal-einvites-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Royal E-Invites SaaS Showcase, Obfuscated Build Pipeline & Protected Templates",
+  "scripts": {
+    "build:secure": "node scripts/build-protected.mjs",
+    "deploy": "npm run build:secure && npx -y firebase-tools@latest deploy"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "^4.1.1"
+  }
+}

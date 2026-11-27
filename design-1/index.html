@@ -1289,7 +1289,9 @@
       </div>
 
       <!-- Quick Interactive Joyfully Accepts Button -->
-      <div class="reveal-item mt-6">
+      <div class="reveal-item mt-6 max-w-[290px] mx-auto">
+        <input id="rsvp-name" type="text" placeholder="Your Full Name (for RSVP table)"
+               class="w-full mb-3 px-4 py-2.5 rounded-full border border-gold/45 bg-white/95 text-[12px] text-wine text-center focus:outline-none focus:border-wine" />
         <button id="rsvp-confirm-btn" type="button"
                 class="inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-gradient-to-r from-wine via-wine-light to-wine text-ivory text-[11.5px] font-medium tracking-[0.18em] uppercase shadow-[0_12px_28px_rgba(110,31,47,0.25)] hover:scale-[1.02] active:scale-[0.98] transition-all">
           <svg class="w-4 h-4 text-gold-light" viewBox="0 0 24 24" fill="currentColor">
@@ -1352,9 +1354,32 @@
   <!-- ===================================================================== -->
   <!-- YOUTUBE IFRAME API, FALLING HEARTS FLOW, 3D CAROUSEL & INTERACTIONS   -->
   <!-- ===================================================================== -->
+  <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
+  <script src="../studio-engine/saas-store.js?v=20261127f"></script>
   <script>
     (function () {
       'use strict';
+
+      const saasQs = new URLSearchParams(window.location.search);
+      const inviteParam = saasQs.get('invite') || saasQs.get('preview') || '';
+      const activeInvite = window.__ROYAL_SERVER_INVITE__ || (inviteParam && window.ROYAL_SAAS ? window.ROYAL_SAAS.getInviteById(inviteParam) : null);
+      const isPreviewMode = saasQs.has('preview') || (activeInvite && !activeInvite.paid);
+
+      if (isPreviewMode && saasQs.get('reel') !== '1') {
+        const wm = document.createElement('div');
+        wm.id = 'draft-watermark';
+        wm.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:9999;padding:6px 14px;border-radius:9999px;background:rgba(110,31,47,0.92);border:1px solid #d4af37;color:#fbf8f2;font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;pointer-events:none;white-space:nowrap;';
+        wm.textContent = 'Draft Preview • Pay to Unlock Link';
+        document.body.appendChild(wm);
+      }
+
+      if (activeInvite) {
+        document.title = `${activeInvite.groom} & ${activeInvite.bride} — Royal E-Invites`;
+        const gEl = document.getElementById('groom-name');
+        const bEl = document.getElementById('bride-name');
+        if (gEl) gEl.textContent = activeInvite.groom;
+        if (bEl) bEl.textContent = activeInvite.bride;
+      }
 
       /* -------------------------------------------------------------------
        * 1. TOAST HELPER (No alert() or confirm())
@@ -1372,7 +1397,7 @@
       /* -------------------------------------------------------------------
        * 2. YOUTUBE IFRAME PLAYER API (Video ID: qbgXpKVZVnE)
        * ------------------------------------------------------------------- */
-      const YT_VIDEO_ID = 'qbgXpKVZVnE';
+      const YT_VIDEO_ID = (activeInvite && activeInvite.musicYoutubeId) ? activeInvite.musicYoutubeId : 'qbgXpKVZVnE';
       const musicToggleBtn = document.getElementById('music-toggle');
       const isFileProtocol = window.location.protocol === 'file:';
 
@@ -2364,11 +2389,18 @@
         const btnText = document.getElementById('rsvp-btn-text');
         const note = document.getElementById('rsvp-confirmed-note');
         if (rsvpAccepted) {
+          const guestName = document.getElementById('rsvp-name')?.value.trim() || 'Wedding Guest';
+          window.ROYAL_SAAS?.recordRsvp({
+            inviteId: inviteParam || null,
+            designId: 'design-1',
+            guestName,
+            response: 'Attending'
+          });
           btnText.textContent = 'Attendance Confirmed \u2713';
           note?.classList.remove('hidden');
           const rect = e.currentTarget.getBoundingClientRect();
           spawnBurst(rect.left + rect.width / 2, rect.top, 46, true);
-          showToast('We look forward to celebrating with you!');
+          showToast('RSVP recorded! We look forward to celebrating with you.');
         } else {
           btnText.textContent = 'Joyfully Accepts';
           note?.classList.add('hidden');

@@ -1,0 +1,365 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Royal E-Invites SaaS (Standard (default) DB)
+// ===============================================================
+//
+// Collection: visitors
+// Document ID: {visitorId} (client-generated string, e.g. vis-...)
+// Fields:
+//   - id: string (optional, <= 128 chars) - client log entry ID
+//   - name: string (required, 1..120 chars) - visitor display name
+//   - contact: string (required, 0..160 chars) - phone or email
+//   - role: string (required, 'user' | 'partner') - portal role
+//   - uid: string (required, 1..128 chars, == request.auth.uid) - Firebase Auth UID
+//   - visitedAt: int | timestamp (required) - visit timestamp
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, == uid) - Firebase Auth UID
+//   - role: string (required, immutable, == 'user') - account role
+//   - name: string (required, 1..120 chars) - user full name
+//   - contact: string (required, 1..160 chars) - mobile or email
+//   - createdAt: number | timestamp (required, immutable) - creation time
+//
+// Collection: partners
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, == uid) - Firebase Auth UID
+//   - role: string (required, immutable, == 'partner') - account role
+//   - name: string (required, 1..120 chars) - partner contact name
+//   - phone: string (required, 1..24 chars) - partner phone number
+//   - business: string (required, 0..160 chars) - printing/planning business name
+//   - partnerRole: string (required, 1..80 chars) - business category
+//   - maskedAadhaar: string (required, ^XXXX-XXXX-[0-9]{4}$) - masked Aadhaar number
+//   - docName: string (required, 0..255 chars) - KYC filename
+//   - docKind: string (required, 1..80 chars) - KYC file kind ('Image' | 'PDF' | etc.)
+//   - docUrl: string (optional, '' or http(s) URL <= 2048 chars) - Storage download URL
+//   - docStoragePath: string (optional, '' or kyc/{uid}/... <= 512 chars) - Storage path
+//   - orders: list (optional, <= 100 items) - client draft orders
+//   - createdAt: number | timestamp (required, immutable) - creation time
+//
+// Collection: invites
+// Document ID: {inviteId} (e.g. inv-...)
+// Fields:
+//   - id: string (required, immutable, == inviteId, 1..128 chars)
+//   - ownerUid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//   - ownerId: string (required, immutable, 1..160 chars)
+//   - ownerRole: string (required, immutable, 'user' | 'partner' | 'admin')
+//   - designId: string (required, 1..64 chars)
+//   - groom: string (required, 1..120 chars)
+//   - bride: string (required, 1..120 chars)
+//   - dateText: string (required, 1..120 chars)
+//   - venue: string (required, 1..240 chars)
+//   - pdfName: string (required, 0..255 chars)
+//   - pdfUrl: string (optional, '' or http(s) URL <= 2048 chars)
+//   - pdfStoragePath: string (optional, '' or invites/{ownerUid}/... <= 512 chars)
+//   - musicType: string (required, 1..40 chars)
+//   - musicYoutubeId: string (required, 0..64 chars)
+//   - musicLabel: string (required, 0..160 chars)
+//   - musicUrl: string (optional, '' or http(s) URL <= 2048 chars)
+//   - musicStoragePath: string (optional, '' or invites/{ownerUid}/... <= 512 chars)
+//   - paid: bool (required, must be false on create; true unlocks guest share view)
+//   - amount: number (required, 0..1000000)
+//   - shareToken: string | null (required, must be null on create; string when paid)
+//   - paymentRef: string | null (optional, <= 128 chars)
+//   - paidAt: number | timestamp | null (optional)
+//   - createdAt: number | timestamp (required, immutable)
+//
+// Collection: rsvps
+// Document ID: {rsvpId} (e.g. rsvp-...)
+// Fields:
+//   - id: string (required, immutable, == rsvpId, 1..128 chars)
+//   - inviteId: string | null (required; if non-null, referenced invite must exist & be paid)
+//   - designId: string (required, 1..64 chars)
+//   - ownerUid: string | null (required; must match invite.ownerUid if inviteId != null, else null)
+//   - ownerId: string | null (required; must be null if inviteId == null)
+//   - ownerRole: string | null (optional, 'user' | 'partner' | 'admin' | null)
+//   - coupleLabel: string (required, 1..240 chars)
+//   - guestName: string (required, 1..120 chars)
+//   - response: string (required, 1..60 chars)
+//   - guestsCount: int (required, 1..50)
+//   - note: string (required, 0..500 chars)
+//   - submittedAt: number | timestamp (required, immutable)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.email == 'admin@royaleinvites.in'
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringLength(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() <= 2048 &&
+        (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidOptionalUrlOrEmpty(data, field) {
+      return !(field in data) ||
+        (data[field] is string && (data[field] == '' || isValidUrl(data[field])));
+    }
+
+    function isScopedStoragePath(path, folder, uid) {
+      return path is string &&
+        path.size() <= 512 &&
+        (path == '' || path.matches('^' + folder + '/' + uid + '/[^/]+$'));
+    }
+
+    function isValidOptionalStoragePath(data, field, folder, uid) {
+      return !(field in data) || isScopedStoragePath(data[field], folder, uid);
+    }
+
+    function isValidTimeValue(val) {
+      return val is timestamp || (val is number && val >= 0);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidVisitor(data) {
+      return hasOnlyAllowedFields(['id', 'name', 'contact', 'role', 'uid', 'visitedAt']) &&
+        hasRequiredFields(['name', 'contact', 'role', 'uid', 'visitedAt']) &&
+        (!('id' in data) || validStringLength(data.id, 1, 128)) &&
+        validStringLength(data.name, 1, 120) &&
+        validStringLength(data.contact, 0, 160) &&
+        data.role in ['user', 'partner'] &&
+        validStringLength(data.uid, 1, 128) &&
+        (data.visitedAt is timestamp || (data.visitedAt is int && data.visitedAt >= 0));
+    }
+
+    function isValidUser(data, uid) {
+      return hasOnlyAllowedFields(['uid', 'role', 'name', 'contact', 'createdAt']) &&
+        hasRequiredFields(['uid', 'role', 'name', 'contact', 'createdAt']) &&
+        data.uid is string &&
+        data.uid == uid &&
+        validStringLength(data.uid, 1, 128) &&
+        data.role == 'user' &&
+        validStringLength(data.name, 1, 120) &&
+        validStringLength(data.contact, 1, 160) &&
+        isValidTimeValue(data.createdAt);
+    }
+
+    function isValidPartner(data, uid) {
+      return hasOnlyAllowedFields([
+          'uid', 'role', 'name', 'phone', 'business', 'partnerRole',
+          'maskedAadhaar', 'docName', 'docKind', 'docUrl', 'docStoragePath',
+          'orders', 'createdAt'
+        ]) &&
+        hasRequiredFields([
+          'uid', 'role', 'name', 'phone', 'business', 'partnerRole',
+          'maskedAadhaar', 'docName', 'docKind', 'createdAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == uid &&
+        validStringLength(data.uid, 1, 128) &&
+        data.role == 'partner' &&
+        validStringLength(data.name, 1, 120) &&
+        validStringLength(data.phone, 1, 24) &&
+        validStringLength(data.business, 0, 160) &&
+        validStringLength(data.partnerRole, 1, 80) &&
+        data.maskedAadhaar is string &&
+        data.maskedAadhaar.matches('^XXXX-XXXX-[0-9]{4}$') &&
+        validStringLength(data.docName, 0, 255) &&
+        validStringLength(data.docKind, 1, 80) &&
+        isValidOptionalUrlOrEmpty(data, 'docUrl') &&
+        isValidOptionalStoragePath(data, 'docStoragePath', 'kyc', uid) &&
+        (!('orders' in data) || (data.orders is list && data.orders.size() <= 100)) &&
+        isValidTimeValue(data.createdAt);
+    }
+
+    function isValidInvite(data, inviteId) {
+      return hasOnlyAllowedFields([
+          'id', 'ownerUid', 'ownerId', 'ownerRole', 'designId',
+          'groom', 'bride', 'dateText', 'venue',
+          'pdfName', 'pdfUrl', 'pdfStoragePath',
+          'musicType', 'musicYoutubeId', 'musicLabel', 'musicUrl', 'musicStoragePath',
+          'paid', 'amount', 'shareToken', 'paymentRef', 'paidAt', 'createdAt'
+        ]) &&
+        hasRequiredFields([
+          'id', 'ownerUid', 'ownerId', 'ownerRole', 'designId',
+          'groom', 'bride', 'dateText', 'venue',
+          'pdfName', 'musicType', 'musicYoutubeId', 'musicLabel',
+          'paid', 'amount', 'shareToken', 'createdAt'
+        ]) &&
+        data.id is string &&
+        data.id == inviteId &&
+        validStringLength(data.id, 1, 128) &&
+        validStringLength(data.ownerUid, 1, 128) &&
+        validStringLength(data.ownerId, 1, 160) &&
+        data.ownerRole in ['user', 'partner', 'admin'] &&
+        (isAdmin() || data.ownerRole in ['user', 'partner']) &&
+        validStringLength(data.designId, 1, 64) &&
+        validStringLength(data.groom, 1, 120) &&
+        validStringLength(data.bride, 1, 120) &&
+        validStringLength(data.dateText, 1, 120) &&
+        validStringLength(data.venue, 1, 240) &&
+        validStringLength(data.pdfName, 0, 255) &&
+        isValidOptionalUrlOrEmpty(data, 'pdfUrl') &&
+        isValidOptionalStoragePath(data, 'pdfStoragePath', 'invites', data.ownerUid) &&
+        validStringLength(data.musicType, 1, 40) &&
+        validStringLength(data.musicYoutubeId, 0, 64) &&
+        validStringLength(data.musicLabel, 0, 160) &&
+        isValidOptionalUrlOrEmpty(data, 'musicUrl') &&
+        isValidOptionalStoragePath(data, 'musicStoragePath', 'invites', data.ownerUid) &&
+        data.paid is bool &&
+        data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
+        (data.shareToken == null || validStringLength(data.shareToken, 1, 128)) &&
+        (data.paid == false || (data.shareToken is string && data.shareToken.size() >= 1)) &&
+        (!('paymentRef' in data) || data.paymentRef == null || validStringLength(data.paymentRef, 1, 128)) &&
+        (!('paidAt' in data) || data.paidAt == null || isValidTimeValue(data.paidAt)) &&
+        isValidTimeValue(data.createdAt);
+    }
+
+    function isValidRsvp(data, rsvpId) {
+      return hasOnlyAllowedFields([
+          'id', 'inviteId', 'designId', 'ownerUid', 'ownerId', 'ownerRole',
+          'coupleLabel', 'guestName', 'response', 'guestsCount', 'note', 'submittedAt'
+        ]) &&
+        hasRequiredFields([
+          'id', 'inviteId', 'designId', 'ownerUid', 'ownerId',
+          'coupleLabel', 'guestName', 'response', 'guestsCount', 'note', 'submittedAt'
+        ]) &&
+        data.id is string &&
+        data.id == rsvpId &&
+        validStringLength(data.id, 1, 128) &&
+        (data.inviteId == null || validStringLength(data.inviteId, 1, 128)) &&
+        validStringLength(data.designId, 1, 64) &&
+        (data.ownerUid == null || validStringLength(data.ownerUid, 1, 128)) &&
+        (data.ownerId == null || validStringLength(data.ownerId, 1, 160)) &&
+        (!('ownerRole' in data) || data.ownerRole == null || data.ownerRole in ['user', 'partner', 'admin']) &&
+        validStringLength(data.coupleLabel, 1, 240) &&
+        validStringLength(data.guestName, 1, 120) &&
+        validStringLength(data.response, 1, 60) &&
+        data.guestsCount is int && data.guestsCount >= 1 && data.guestsCount <= 50 &&
+        validStringLength(data.note, 0, 500) &&
+        isValidTimeValue(data.submittedAt);
+    }
+
+    function isValidRsvpTarget(data) {
+      return (
+        data.inviteId == null &&
+        data.ownerUid == null &&
+        data.ownerId == null
+      ) || (
+        data.inviteId is string &&
+        exists(/databases/$(database)/documents/invites/$(data.inviteId)) &&
+        get(/databases/$(database)/documents/invites/$(data.inviteId)).data.paid == true &&
+        data.ownerUid == get(/databases/$(database)/documents/invites/$(data.inviteId)).data.ownerUid
+      );
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Visitor / login audit logs: authenticated client creates own entry, Admin reads only
+    match /visitors/{visitorId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidVisitor(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Individual customer accounts: strictly owner or Admin for get; Admin-only for list
+    match /users/{uid} {
+      allow get: if isAdmin() || isOwner(uid);
+      allow list: if isAdmin();
+      allow create: if isOwner(uid) &&
+        isValidUser(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+        isValidUser(request.resource.data, uid) &&
+        areImmutableFieldsUnchanged(['uid', 'role', 'createdAt']);
+      allow delete: if false;
+    }
+
+    // B2B Partner accounts (contains masked Aadhaar & KYC metadata): strictly owner or Admin
+    match /partners/{uid} {
+      allow get: if isAdmin() || isOwner(uid);
+      allow list: if isAdmin();
+      allow create: if isOwner(uid) &&
+        isValidPartner(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+        isValidPartner(request.resource.data, uid) &&
+        areImmutableFieldsUnchanged(['uid', 'role', 'createdAt']);
+      allow delete: if false;
+    }
+
+    // Wedding invites: paid invites can be loaded by guests via get; drafts & list queries stay private
+    match /invites/{inviteId} {
+      allow get: if (resource != null && resource.data.paid == true) ||
+        isAdmin() ||
+        (isSignedIn() && resource != null && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin() ||
+        (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.paid == false &&
+        request.resource.data.shareToken == null &&
+        isValidInvite(request.resource.data, inviteId);
+      allow update: if isValidInvite(request.resource.data, inviteId) && (
+        isAdmin() || (
+          isSignedIn() &&
+          resource.data.ownerUid == request.auth.uid &&
+          areImmutableFieldsUnchanged(['id', 'ownerUid', 'ownerId', 'ownerRole', 'createdAt']) &&
+          (resource.data.paid == false || request.resource.data.paid == true)
+        )
+      );
+      allow delete: if isAdmin() ||
+        (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    // Guest RSVPs: public/guest create validated against paid invite & ownerUid; strictly owner/Admin read
+    match /rsvps/{rsvpId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidRsvp(request.resource.data, rsvpId) &&
+        isValidRsvpTarget(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidRsvp(request.resource.data, rsvpId) &&
+        areImmutableFieldsUnchanged(['id', 'submittedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
