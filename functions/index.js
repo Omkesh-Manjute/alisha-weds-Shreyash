@@ -83,11 +83,25 @@ async function verifyAdminRequest(req) {
 }
 
 app.get('/api/health', (_req, res) => {
+  const appId = process.env.CASHFREE_APP_ID || '';
+  const secretKey = process.env.CASHFREE_SECRET_KEY || '';
   res.json({
     ok: true,
     service: 'royal-einvites-api',
     projectId: process.env.GCLOUD_PROJECT || 'royal-einvites-2026',
-    protectedTemplatesReady: fs.existsSync(PROTECTED_ROOT)
+    protectedTemplatesReady: fs.existsSync(PROTECTED_ROOT),
+    cashfreeConfigured: Boolean(appId && secretKey),
+    cashfreeMode: secretKey.startsWith('cfsk_ma_prod_') ? 'production' : 'sandbox'
+  });
+});
+
+app.get('/api/payments/status', (_req, res) => {
+  const appId = process.env.CASHFREE_APP_ID || '';
+  const secretKey = process.env.CASHFREE_SECRET_KEY || '';
+  res.json({
+    ok: true,
+    configured: Boolean(appId && secretKey),
+    mode: secretKey.startsWith('cfsk_ma_prod_') ? 'production' : 'sandbox'
   });
 });
 
@@ -163,11 +177,59 @@ app.get('/api/invite/render', async (req, res) => {
   }
 });
 
+const PROJECT_ID = process.env.GCLOUD_PROJECT || 'royal-einvites-2026';
+
+async function getInviteRecordSafe(inviteId) {
+  try {
+    const snap = await admin.firestore().collection('invites').doc(String(inviteId)).get();
+    if (snap.exists) return snap.data();
+  } catch (_e) {
+    // Local dev without Google ADC falls back to Firestore REST public/client read or request payload
+  }
+  return null;
+}
+
+async function markInvitePaidSafe(inviteId, paymentRef, bearerToken) {
+  const paidAt = Date.now();
+  try {
+    await admin.firestore().collection('invites').doc(String(inviteId)).update({
+      paid: true,
+      shareToken: String(inviteId),
+      paymentRef: String(paymentRef),
+      paidAt
+    });
+    return true;
+  } catch (_e) {
+    if (bearerToken) {
+      try {
+        const restUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/invites/${encodeURIComponent(String(inviteId))}?updateMask.fieldPaths=paid&updateMask.fieldPaths=shareToken&updateMask.fieldPaths=paymentRef&updateMask.fieldPaths=paidAt`;
+        const r = await fetch(restUrl, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${bearerToken}`
+          },
+          body: JSON.stringify({
+            fields: {
+              paid: { booleanValue: true },
+              shareToken: { stringValue: String(inviteId) },
+              paymentRef: { stringValue: String(paymentRef) },
+              paidAt: { integerValue: String(paidAt) }
+            }
+          })
+        });
+        return r.ok;
+      } catch (_err2) {}
+    }
+    return false;
+  }
+}
+
 /**
- * Cashfree Payment Order Stub (Server-Side Ready for Secrets)
+ * Cashfree Payment Order Creation (Live & Sandbox PG API v2023-08-01)
  */
 app.post('/api/payments/create-order', async (req, res) => {
-  const { inviteId } = req.body || {};
+  const { inviteId, customerName, customerPhone, customerEmail, returnUrl } = req.body || {};
   if (!inviteId) return res.status(400).json({ ok: false, error: 'inviteId is required.' });
 
   const appId = process.env.CASHFREE_APP_ID || '';
@@ -176,17 +238,44 @@ app.post('/api/payments/create-order', async (req, res) => {
     return res.status(503).json({
       ok: false,
       configured: false,
-      error: 'Cashfree API secrets not provisioned yet. Set CASHFREE_APP_ID and CASHFREE_SECRET_KEY via Firebase secrets.'
+      error: 'Cashfree API secrets not configured.'
     });
   }
 
   try {
-    const snap = await admin.firestore().collection('invites').doc(String(inviteId)).get();
-    if (!snap.exists) return res.status(404).json({ ok: false, error: 'Invite not found.' });
-    const invite = snap.data();
+    const invite = await getInviteRecordSafe(inviteId);
+    const cleanPhone = String(customerPhone || invite?.ownerId || '').replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      return res.status(400).json({ ok: false, error: 'Please enter a valid 10-digit Indian mobile number for payment.' });
+    }
 
-    const orderId = `REI_${invite.id}_${Date.now()}`;
+    const cleanName = String(customerName || 'Royal Guest Host').replace(/[^a-zA-Z0-9\s.-]/g, '').trim() || 'Royal Guest Host';
+    const orderAmount = (invite && Number(invite.amount) > 0) ? Number(invite.amount) : 999;
+    const safeInvSlug = String(inviteId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 28);
+    const orderId = `REI_${safeInvSlug}_${Date.now().toString(36)}`;
     const cfBase = cashfreeBaseUrl(secretKey);
+    const isProd = cfBase.startsWith('https://api.cashfree.com');
+
+    const payload = {
+      order_id: orderId,
+      order_amount: orderAmount,
+      order_currency: 'INR',
+      customer_details: {
+        customer_id: String(invite?.ownerUid || cleanPhone || 'cust').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48),
+        customer_name: cleanName.slice(0, 80),
+        customer_phone: cleanPhone,
+        ...(customerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customerEmail).trim())
+          ? { customer_email: String(customerEmail).trim() }
+          : {})
+      },
+      order_note: String(inviteId)
+    };
+
+    // Cashfree production requires HTTPS return_url when provided
+    if (returnUrl && /^https:\/\//i.test(String(returnUrl))) {
+      payload.order_meta = { return_url: String(returnUrl) };
+    }
+
     const cfRes = await fetch(`${cfBase}/orders`, {
       method: 'POST',
       headers: {
@@ -195,26 +284,30 @@ app.post('/api/payments/create-order', async (req, res) => {
         'x-client-id': appId,
         'x-client-secret': secretKey
       },
-      body: JSON.stringify({
-        order_id: orderId,
-        order_amount: Number(invite.amount) || 999,
-        order_currency: 'INR',
-        customer_details: {
-          customer_id: String(invite.ownerUid || invite.ownerId || 'guest').replace(/[^a-zA-Z0-9_-]/g, '_'),
-          customer_phone: /^\d{10}$/.test(String(invite.ownerId || '')) ? invite.ownerId : '9999999999'
-        },
-        order_note: invite.id
-      })
+      body: JSON.stringify(payload)
     });
     const cfData = await cfRes.json();
-    return res.status(cfRes.ok ? 200 : 502).json(cfData);
+    if (!cfRes.ok || !cfData.payment_session_id) {
+      return res.status(502).json({
+        ok: false,
+        error: cfData.message || 'Cashfree rejected order creation.',
+        details: cfData
+      });
+    }
+    return res.status(200).json({
+      ok: true,
+      orderId: cfData.order_id,
+      paymentSessionId: cfData.payment_session_id,
+      orderAmount,
+      environment: isProd ? 'production' : 'sandbox'
+    });
   } catch (err) {
     return res.status(500).json({ ok: false, error: 'Cashfree order creation failed.' });
   }
 });
 
 /**
- * Cashfree Order Status Verification (called after client checkout completes)
+ * Cashfree Order Status Verification (strictly requires order_status === 'PAID')
  */
 app.post('/api/payments/verify-order', async (req, res) => {
   const { orderId, inviteId } = req.body || {};
@@ -237,16 +330,19 @@ app.post('/api/payments/verify-order', async (req, res) => {
       }
     });
     const cfData = await cfRes.json();
-    if (!cfRes.ok) return res.status(502).json(cfData);
+    if (!cfRes.ok) {
+      return res.status(502).json({ ok: false, error: cfData.message || 'Unable to verify order with Cashfree.', details: cfData });
+    }
+
+    if (cfData.order_note && String(cfData.order_note) !== String(inviteId)) {
+      return res.status(403).json({ ok: false, paid: false, error: 'Order does not match this invitation.' });
+    }
 
     if (cfData.order_status === 'PAID') {
-      await admin.firestore().collection('invites').doc(String(inviteId)).update({
-        paid: true,
-        shareToken: String(inviteId),
-        paymentRef: String(cfData.order_id || orderId),
-        paidAt: Date.now()
-      });
-      return res.json({ ok: true, paid: true, shareToken: String(inviteId), orderStatus: cfData.order_status });
+      const paymentRef = String(cfData.cf_order_id || cfData.order_id || orderId);
+      const authMatch = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+      await markInvitePaidSafe(inviteId, paymentRef, authMatch ? authMatch[1] : null);
+      return res.json({ ok: true, paid: true, shareToken: String(inviteId), paymentRef, orderStatus: 'PAID' });
     }
     return res.json({ ok: true, paid: false, orderStatus: cfData.order_status || 'ACTIVE' });
   } catch (err) {

@@ -14,6 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
   <style type="text/tailwindcss">
     @theme {
       --font-serif: "Playfair Display", Georgia, serif;
@@ -471,15 +472,38 @@
 
       <div class="p-6 space-y-4">
         <div class="rounded-2xl bg-rose-soft border border-rose-border p-4 space-y-1 text-[13px]">
-          <p class="font-semibold text-crimson-deep" id="pay-summary-couple">Rohan Verma &amp; Ishita Kapoor</p>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-semibold text-crimson-deep" id="pay-summary-couple">Rohan Verma &amp; Ishita Kapoor</p>
+            <span id="pay-pg-badge" class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold uppercase">Cashfree Live PG</span>
+          </div>
           <p class="text-[12px] text-muted" id="pay-summary-design">Template + Custom Music</p>
         </div>
-        <p class="text-[12px] text-muted leading-relaxed">
-          Once paid, your unique invite URL unlocks immediately with zero watermark, plus live RSVP guest tracking in your dashboard. (Sandbox payment simulation for local preview; Cashfree live PG connects in production.)
+        <div class="space-y-2.5">
+          <div>
+            <label for="pay-cust-name" class="block text-[10.5px] font-semibold uppercase tracking-wider text-crimson-deep mb-1">Full Name *</label>
+            <input id="pay-cust-name" type="text" required placeholder="Billing full name"
+                   class="w-full rounded-xl border border-rose-border bg-pearl px-3.5 py-2 text-[13px] text-ink focus:outline-none focus:border-crimson" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="pay-cust-phone" class="block text-[10.5px] font-semibold uppercase tracking-wider text-crimson-deep mb-1">Mobile Number (10-digit) *</label>
+              <input id="pay-cust-phone" type="tel" required maxlength="10" placeholder="9876543210"
+                     class="w-full rounded-xl border border-rose-border bg-pearl px-3.5 py-2 text-[13px] text-ink focus:outline-none focus:border-crimson" />
+            </div>
+            <div>
+              <label for="pay-cust-email" class="block text-[10.5px] font-semibold uppercase tracking-wider text-muted mb-1">Email (optional)</label>
+              <input id="pay-cust-email" type="email" placeholder="receipt@email.com"
+                     class="w-full rounded-xl border border-rose-border bg-pearl px-3.5 py-2 text-[13px] text-ink focus:outline-none focus:border-crimson" />
+            </div>
+          </div>
+        </div>
+        <p class="text-[11.5px] text-muted leading-relaxed">
+          Pay securely via UPI, Cards, or NetBanking powered by Cashfree Payments. Your shareable invite link unlocks automatically upon confirmed payment.
         </p>
+        <p id="pay-err" class="hidden rounded-xl bg-rose-soft border border-rose-border px-3 py-2 text-[12px] font-semibold text-crimson"></p>
         <button id="pay-confirm-btn" type="button"
-                class="w-full py-3.5 rounded-full bg-emerald-700 text-white text-[12.5px] font-semibold uppercase tracking-wider hover:bg-emerald-800 cursor-pointer shadow-sm">
-          Pay Rs. 999 &amp; Generate Link
+                class="w-full py-3.5 rounded-full bg-emerald-700 text-white text-[12.5px] font-semibold uppercase tracking-wider hover:bg-emerald-800 cursor-pointer shadow-sm disabled:opacity-60">
+          Pay Rs. 999 via Cashfree
         </button>
       </div>
     </div>
@@ -888,26 +912,154 @@
         openPayModal(activePreviewInvite);
       });
 
-      // Payment Checkout Modal
+      // Payment Checkout Modal (Real Cashfree PG v3)
       const payModal = document.getElementById('pay-modal');
+      const payErr = document.getElementById('pay-err');
+      const payConfirmBtn = document.getElementById('pay-confirm-btn');
+
+      function showPayError(msg) {
+        if (!payErr) return;
+        payErr.textContent = msg;
+        payErr.classList.remove('hidden');
+      }
+      function hidePayError() {
+        payErr?.classList.add('hidden');
+      }
+
+      async function verifyAndUnlockOrder(orderId, inviteId) {
+        const idToken = await store.getAuthIdToken?.();
+        const res = await fetch('/api/payments/verify-order', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
+          },
+          body: JSON.stringify({ orderId, inviteId })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.paid === true) {
+          const unlocked = store.unlockInviteAfterPayment(inviteId, data.paymentRef || orderId);
+          payModal.classList.remove('open');
+          previewModal.classList.remove('open');
+          pmIframe.src = 'about:blank';
+          refreshDashboard();
+          showToast('Payment confirmed! Your shareable link is now unlocked.');
+          if (unlocked) openInvitePreviewModal(unlocked);
+          return true;
+        }
+        showPayError(`Payment status: ${data.orderStatus || 'PENDING'}. Complete Cashfree payment to unlock your invite.`);
+        return false;
+      }
+
       function openPayModal(invite) {
         activePayInviteId = invite.id;
+        hidePayError();
         const tpl = designs.find((d) => d.id === invite.designId);
+        const sess = store.getSession();
         document.getElementById('pay-summary-couple').textContent = `${invite.groom} & ${invite.bride}`;
         document.getElementById('pay-summary-design').textContent = `${tpl ? `${tpl.number} (${tpl.title})` : invite.designId} • ${invite.musicLabel}`;
+        document.getElementById('pay-cust-name').value = sess?.name || '';
+        const rawContact = String(sess?.id || '');
+        document.getElementById('pay-cust-phone').value = /^[6-9]\d{9}$/.test(rawContact) ? rawContact : '';
+        document.getElementById('pay-cust-email').value = rawContact.includes('@') ? rawContact : '';
+        const badge = document.getElementById('pay-pg-badge');
+        if (badge) {
+          fetch('/api/payments/status').then((r) => r.json()).then((st) => {
+            if (st?.configured) {
+              badge.textContent = st.mode === 'production' ? 'Cashfree Live PG' : 'Cashfree Sandbox';
+              badge.className = 'px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold uppercase';
+            } else {
+              badge.textContent = 'PG Backend Offline';
+              badge.className = 'px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold uppercase';
+            }
+          }).catch(() => {
+            badge.textContent = 'API Unreachable';
+            badge.className = 'px-2 py-0.5 rounded-full bg-rose-soft border border-rose-border text-crimson text-[10px] font-bold uppercase';
+          });
+        }
         payModal.classList.add('open');
       }
+
       document.getElementById('pay-close')?.addEventListener('click', () => payModal.classList.remove('open'));
-      document.getElementById('pay-confirm-btn')?.addEventListener('click', () => {
+      payConfirmBtn?.addEventListener('click', async () => {
         if (!activePayInviteId) return;
-        const unlocked = store.unlockInviteAfterPayment(activePayInviteId);
-        payModal.classList.remove('open');
-        previewModal.classList.remove('open');
-        pmIframe.src = 'about:blank';
-        refreshDashboard();
-        showToast('Payment complete! Your shareable link is now unlocked.');
-        if (unlocked) openInvitePreviewModal(unlocked);
+        hidePayError();
+        const custName = document.getElementById('pay-cust-name')?.value.trim() || '';
+        const custPhone = (document.getElementById('pay-cust-phone')?.value || '').replace(/\D/g, '').slice(-10);
+        const custEmail = document.getElementById('pay-cust-email')?.value.trim() || '';
+
+        if (!custName || custName.length < 2) {
+          showPayError('Please enter your full name.');
+          return;
+        }
+        if (!/^[6-9]\d{9}$/.test(custPhone)) {
+          showPayError('Please enter a valid 10-digit Indian mobile number.');
+          return;
+        }
+        if (!window.Cashfree) {
+          showPayError('Cashfree Checkout SDK failed to load. Please refresh and try again.');
+          return;
+        }
+
+        payConfirmBtn.disabled = true;
+        payConfirmBtn.textContent = 'Starting Cashfree Checkout...';
+        try {
+          await store.waitForInviteSync?.(activePayInviteId);
+          const idToken = await store.getAuthIdToken?.();
+          const returnUrl = window.location.protocol === 'https:'
+            ? `${window.location.origin}/portal/?cf_order_id={order_id}&cf_invite_id=${encodeURIComponent(activePayInviteId)}`
+            : '';
+
+          const orderRes = await fetch('/api/payments/create-order', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
+            },
+            body: JSON.stringify({
+              inviteId: activePayInviteId,
+              customerName: custName,
+              customerPhone: custPhone,
+              customerEmail: custEmail,
+              returnUrl
+            })
+          });
+          const orderData = await orderRes.json().catch(() => ({}));
+          if (!orderRes.ok || !orderData.paymentSessionId) {
+            showPayError(orderData.error || 'Could not initiate Cashfree payment order.');
+            return;
+          }
+
+          const cf = window.Cashfree({ mode: orderData.environment || 'production' });
+          const checkoutResult = await cf.checkout({
+            paymentSessionId: orderData.paymentSessionId,
+            redirectTarget: '_modal'
+          });
+          if (checkoutResult && checkoutResult.error) {
+            showPayError(checkoutResult.error.message || 'Payment cancelled or failed.');
+            return;
+          }
+          payConfirmBtn.textContent = 'Verifying Payment...';
+          await verifyAndUnlockOrder(orderData.orderId, activePayInviteId);
+        } catch (err) {
+          showPayError('Payment gateway error. Check API server connection and try again.');
+        } finally {
+          payConfirmBtn.disabled = false;
+          payConfirmBtn.textContent = 'Pay Rs. 999 via Cashfree';
+        }
       });
+
+      // Auto-verify if redirected back from Cashfree UPI/Bank 3DS flow
+      (function handleCashfreeReturn() {
+        const u = new URLSearchParams(window.location.search);
+        const cfOrderId = u.get('cf_order_id');
+        const cfInviteId = u.get('cf_invite_id');
+        if (cfOrderId && cfInviteId) {
+          verifyAndUnlockOrder(cfOrderId, cfInviteId).finally(() => {
+            window.history.replaceState({}, '', window.location.pathname);
+          });
+        }
+      })();
 
       // Dashboard Rendering (Role-Isolated Invites + RSVP Table)
       function formatDate(ts) {

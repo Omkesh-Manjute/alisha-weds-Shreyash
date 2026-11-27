@@ -1041,6 +1041,16 @@
     parseInviteDate,
     formatInviteDateLong,
     isHindiInvite,
-    ensureHindiFonts
+    ensureHindiFonts,
+    async getAuthIdToken() {
+      const fb = await getFb();
+      await authInFlight;
+      if (!fb?.auth?.currentUser) return null;
+      return fb.auth.currentUser.getIdToken().catch(() => null);
+    },
+    async waitForInviteSync(inviteId) {
+      const p = inviteWriteMap.get(inviteId);
+      if (p) await p.catch(() => null);
+    }
   };
 })(window);

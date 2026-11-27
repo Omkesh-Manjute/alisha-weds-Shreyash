@@ -4,6 +4,7 @@
   "private": true,
   "description": "Royal E-Invites SaaS Showcase, Obfuscated Build Pipeline & Protected Templates",
   "scripts": {
+    "start": "node scripts/dev-server.mjs",
     "build:secure": "node scripts/build-protected.mjs",
     "deploy": "npm run build:secure && npx -y firebase-tools@latest deploy"
   },
