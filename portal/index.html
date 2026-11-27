@@ -692,10 +692,15 @@
           const parsed = store.extractInviteDetailsFromText(text);
           extractedMeta = parsed || {};
           if (parsed.language === 'hi') setCardLanguage('hi');
-          if (parsed.groom) document.getElementById('bf-groom').value = parsed.groom;
-          if (parsed.bride) document.getElementById('bf-bride').value = parsed.bride;
-          if (parsed.dateText) document.getElementById('bf-date').value = parsed.dateText;
-          if (parsed.venue) document.getElementById('bf-venue').value = parsed.venue;
+          // Clear demo defaults whenever a custom card is uploaded so unextracted fields never leak Udaipur/Rohan
+          const gInp = document.getElementById('bf-groom');
+          const bInp = document.getElementById('bf-bride');
+          const dInp = document.getElementById('bf-date');
+          const vInp = document.getElementById('bf-venue');
+          if (parsed.groom || gInp.value === 'Rohan Verma') gInp.value = parsed.groom || '';
+          if (parsed.bride || bInp.value === 'Ishita Kapoor') bInp.value = parsed.bride || '';
+          if (parsed.dateText || dInp.value === 'Friday, 12 February 2027') dInp.value = parsed.dateText || '';
+          if (parsed.venue || vInp.value === 'Fateh Prakash Palace, Udaipur') vInp.value = parsed.venue || '';
 
           // Clear stale extra fields before populating newly scraped values
           document.getElementById('bf-groom-parents').value = parsed.groomParents || '';

@@ -736,32 +736,41 @@
     }
     if (suputriM && /[\u0900-\u097F]{3,}/.test(suputriM[1])) {
       out.brideParents = cleanDevanagariLine(suputriM[1]);
-    } else if (supautriM && /[\u0900-\u097F]{3,}/.test(supautriM[1])) {
-      out.brideParents = cleanDevanagariLine(supautriM[1]);
+    } else {
+      // Check lines between bride name and संग/वर for the real parent line (preferring श्रीमती/last pair after सुपौत्री)
+      const brideZone = out.bride ? (coupleZone.split(out.bride)[1] || '').split(/संग|वर|चि\.\s*(?![सश][ौोी])/)[0] : '';
+      const parentLineMatches = [...(brideZone || '').matchAll(/((?:सौ\.|श्रीमती|स्व\.|श्री\.?)[\u0900-\u097F., ]{4,45}\s+व\s+(?:सौ\.|श्रीमती|स्व\.|श्री\.?)[\u0900-\u097F., ]{3,38}?)(?=\n|मु\.|ता\.|जि\.|$)/g)].map((m) => cleanDevanagariLine(m[1]));
+      if (parentLineMatches.length) {
+        out.brideParents = parentLineMatches[parentLineMatches.length - 1];
+      } else if (supautriM && /[\u0900-\u097F]{3,}/.test(supautriM[1])) {
+        out.brideParents = cleanDevanagariLine(supautriM[1]);
+      }
     }
 
-    // Fallback parent lookup inside वर / वधु sub-blocks if OCR omitted "सुपुत्र/सुपुत्री" labels
+    // Fallback parent lookup inside वर / वधु / निमंत्रक blocks if OCR omitted "सुपुत्र/सुपुत्री" labels
     if (!out.groomParents && out.groom) {
-      const groomBlock = coupleZone.split(out.groom)[1] || '';
-      const pm = groomBlock.match(/((?:सौ\.|श्रीमती|स्व\.|श्री\.)\s*[\u0900-\u097F.\s]{4,55}(?:व|एवं|&)\s*(?:सौ\.|श्रीमती|स्व\.|श्री\.)\s*[\u0900-\u097F.\s]{3,40})/);
+      const groomBlock = (coupleZone.split(out.groom)[1] || '').split(/मु\.|ता\.|यांचा/)[0] || '';
+      const pm = groomBlock.match(/((?:सौ\.|श्रीमती|स्व\.|श्री\.)[\u0900-\u097F., ]{4,45}\s+(?:व|एवं|&)\s+(?:सौ\.|श्रीमती|स्व\.|श्री\.)[\u0900-\u097F., ]{3,38}?)(?=\n|मु\.|$)/);
       if (pm) out.groomParents = cleanDevanagariLine(pm[1]);
     }
-    if (!out.brideParents && out.bride) {
-      const brideBlock = (coupleZone.split(out.bride)[1] || '').split(/संग|वर/)[0] || '';
-      const pm = brideBlock.match(/((?:सौ\.|श्रीमती|स्व\.|श्री\.)\s*[\u0900-\u097F.\s]{4,55}(?:व|एवं|&)\s*(?:सौ\.|श्रीमती|स्व\.|श्री\.)\s*[\u0900-\u097F.\s]{3,40})/);
-      if (pm) out.brideParents = cleanDevanagariLine(pm[1]);
+    if (!out.brideParents) {
+      const nimantrak = full.match(/निमंत्रक[\s\S]{0,60}?((?:सौ\.|श्रीमती|स्व\.|श्री\.)[\u0900-\u097F., ]{4,45}\s+(?:व|एवं|&)\s+(?:सौ\.|श्रीमती|स्व\.|श्री\.)[\u0900-\u097F., ]{3,38}?)(?=\n|चि\.|मु\.|$)/);
+      if (nimantrak) out.brideParents = cleanDevanagariLine(nimantrak[1]);
     }
 
-    // ── DATE: prioritize "विवाह मुहूर्त" date
+    // ── DATE: prioritize "विवाह मुहूर्त" date, or wedding-time line (e.g. "सोमवार, दि. ३०/११/२०२६ रोजी सायं. ०७:५० वा.")
     const muhuratMatch = full.match(/(?:विवाह\s*(?:मुहूर्त|मुहुर्त)|लग्न|शुभ\s*विवाह)[\s\S]{0,80}?([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/);
+    const timeDateLine = lines.find((l) => /([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/.test(l) && /(?:सायं|लग्न|मुहूर्त|मुहुर्त|हळदी|वा\.|वाजता)/.test(l));
+    const timeDateMatch = timeDateLine ? timeDateLine.match(/([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/) : null;
     const anyDateSlash = full.match(/(?:दि\.?|दिनांक)?\s*([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/);
     const devaMonthDate = full.match(/([०-९0-9]{1,2}\s+(?:जनवरी|फ़रवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|नवम्बर|दिसंबर)\s+[०-९0-9]{4})/);
     if (muhuratMatch) out.dateText = muhuratMatch[1].replace(/\s+/g, '');
+    else if (timeDateMatch) out.dateText = timeDateMatch[1].replace(/\s+/g, '');
     else if (devaMonthDate) out.dateText = devaMonthDate[1];
     else if (anyDateSlash) out.dateText = anyDateSlash[1].replace(/\s+/g, '');
 
-    // ── VENUE
-    const venueIdx = lines.findIndex((l) => /(?:विवाह\s*स्थळ|बिवाह\s*स्थळ|विवाह\s*स्थल|बिवाहस्थळ|विवाहस्थळ)/.test(l));
+    // ── VENUE (handles OCR glyphs like विवाहस्थब्ठ and multi-line Road + City)
+    const venueIdx = lines.findIndex((l) => /(?:विवाह\s*स्थ[ळलब्ठ]{1,2}|बिवाह\s*स्थ[ळलब्ठ]{1,2}|विवाह\s*स्थल)/.test(l));
     if (venueIdx !== -1) {
       const parts = [];
       for (let i = venueIdx + 1; i < Math.min(lines.length, venueIdx + 4); i++) {
@@ -773,13 +782,31 @@
       if (parts.length) out.venue = parts.join(', ').replace(/,\s*,/g, ',').replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
     }
     if (!out.venue) {
-      const venueLine = lines.find((l) => /(?:लॉन्स|लॅन्ड|लँड|पॅलेस|पैलेस|हॉटेल|होटल|मंगल\s*कार्यालय|गार्डन|रिसॉर्ट)/.test(l));
-      if (venueLine) out.venue = cleanDevanagariLine(venueLine).replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
+      const vLineIdx = lines.findIndex((l) => /(?:लॉन्स|लॅन्ड|लँड|पॅलेस|पैलेस|हॉटेल|होटल|मंगल\s*कार्यालय|गार्डन|रिसॉर्ट)/.test(l) && !/मध्येच\s*होणार/.test(l));
+      if (vLineIdx !== -1) {
+        const parts = [cleanDevanagariLine(lines[vLineIdx]).replace(/,\s*$/, '')];
+        const nextLn = cleanDevanagariLine(lines[vLineIdx + 1] || '');
+        if (nextLn && !/^(?:वरिल|वरील|आपले|स्वागत|दर्शनाभिलाषी|आपल्या|---)/.test(nextLn) && /(?:रोड|रस्ता|नगर|गोंदिया|पुणे|नागपूर|मुंबई|ता\.|जि\.)/.test(nextLn)) {
+          parts.push(nextLn.replace(/,\s*$/, ''));
+        }
+        out.venue = parts.join(', ').replace(/,\s*,/g, ',').replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
+      }
+    }
+    if (!out.venue) {
+      // Front-cover / host-address fallback (e.g. मु. मुंडीपार (भडंगा), ता. गोरेगांव, जि. गोंदिया)
+      const addrLine = lines.find((l) => /(?:मु\.|जि\.)/.test(l) && /[\u0900-\u097F]{2,}/.test(l));
+      if (addrLine) {
+        out.venue = cleanDevanagariLine(addrLine)
+          .replace(/^[०-९0-9\s]+/, '')
+          .replace(/,\s*ता\.\s*,/g, ',')
+          .replace(/[,\s]+[०-९0-9]+$/, '')
+          .trim();
+      }
     }
 
     // ── CEREMONIES (Handles single-column & side-by-side 2-column OCR rows on Page 2)
     const page2Raw = full.split(/---PAGE2---|(?=वैवाहिक\s*कार्यक्रम)/)[1] || full;
-    const page2 = page2Raw.split(/(?:विवाह\s*स्थळ|विवाहस्थळ|आपले\s*विनीत|दर्शनाभिलाषी)/)[0] || page2Raw;
+    const page2 = page2Raw.split(/(?:विवाह\s*स्थ[ळलब्ठ]{1,2}|आपले\s*विनीत|दर्शनाभिलाषी)/)[0] || page2Raw;
     const ceremonies = [];
     const seenKeys = new Set();
     const addCeremony = (name, dateText, time) => {
@@ -797,20 +824,20 @@
       });
     };
 
-    // 1. Mandap / Faldan / Sangeet block
-    const mandapBlock = page2.match(/(?:मंडप\s*[पुू]जन|मंडपूजन|फलदान)[\s\S]{0,120}?([०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{4})/);
+    // 1. Mandap / Faldan / Bijora / Sangeet block (handles OCR dropping Mandap header and keeping बिजोरा व संगीत संध्या)
+    const mandapBlock = page2.match(/(?:मंडप\s*[पुू]जन|फलदान|बिजोरा|संगीत\s*संध्या)[\s\S]{0,120}?([०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{1,2}\s*[\/\-]\s*[०-९0-9]{4})/);
     if (mandapBlock) {
       let titleSlice = mandapBlock[0].split(/(?:रविवार|सोमवार|मंगळवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|दि\.?\s*[०-९0-9])/)[0];
       titleSlice = titleSlice
         .replace(/\([A-Za-z\s]+\)/g, '')
-        .replace(/[A-Za-z]{2,}/g, '')
+        .replace(/[A-Za-z“"'<>0-9]+/g, '')
         .replace(/\s+ब\s+/g, ' व ')
         .replace(/\s+/g, ' ')
         .trim();
       if (/फलदान/.test(titleSlice) && /बिजोरा|संगीत/.test(titleSlice)) {
         titleSlice = titleSlice.replace(/^.*?(?:मंडप[^\s,]*|फलदान)/, (m) => /मंडप/.test(m) ? m : 'मंडपपुजन, ' + m);
       }
-      addCeremony(titleSlice || 'मंडपपुजन, फलदान व संगीत संध्या', mandapBlock[1], '');
+      addCeremony(titleSlice || 'बिजोरा व संगीत संध्या', mandapBlock[1], '');
     }
 
     // 2. Vivah Muhurat + Haldi
@@ -834,7 +861,7 @@
       addCeremony('चौमास बिदाई', bidaiDate, bidaiTime);
     }
 
-    // 4. Reception / Additional ceremonies (strictly inside page2 with word boundaries so "स्वरात" doesn't match "वरात")
+    // 4. Reception / Additional ceremonies (strictly inside page2 with word boundaries)
     const page2Lines = page2.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const extraRe = /(?:^|\s)(?:रिसेप्शन|स्वागत\s*समारोह|मेहंदी|मेहेंदी|सगाई|तिलक|वरात|बारात)(?=\s|$|[,.])/;
     for (let i = 0; i < page2Lines.length; i++) {
@@ -858,7 +885,7 @@
 
     // ── RSVP CONTACTS: scan for 10-digit phone numbers (with optional +91 or space)
     const rsvpContacts = [];
-    const phoneRegex = /([A-Za-z\u0900-\u097F][A-Za-z\u0900-\u097F.\s]{2,28}?)\s*(?::|-|\s)\s*(?:\+91[\s\-]*)?([6-9]\d{4}[\s\-]?\d{5})\b/g;
+    const phoneRegex = /([A-Za-z\u0900-\u097F][A-Za-z\u0900-\u097F.\s]{2,28}?)\s*(?:[·•:\-\s])\s*(?:\+91[\s\-]*)?([6-9]\d{4}[\s\-]?\d{5})\b/g;
     let pm;
     while ((pm = phoneRegex.exec(full)) !== null) {
       const name = cleanDevanagariLine(pm[1]).replace(/^(?:RSVP|संपर्क|मो\.?)\s*:?\s*/i, '').trim();
@@ -869,14 +896,21 @@
     }
     if (rsvpContacts.length) out.rsvpContacts = rsvpContacts;
 
-    // ── CLOSING FAMILY: extract surnames from parents or "समस्त ... परिवार"
+    // ── CLOSING FAMILY: extract valid surnames (ignoring "आणि/ऑणि/समस्त" stop words)
+    const stopWords = /^(?:आणि|ऑणि|आणी|समस्त|सर्व|तसेच|आपले|सपरिवार)$/;
     const surnames = [];
     const gSur = (out.groomParents || '').match(/([\u0900-\u097F]{2,15})\s*$/);
-    if (gSur) surnames.push(gSur[1]);
+    if (gSur && !stopWords.test(gSur[1])) surnames.push(gSur[1]);
     const bSur = (out.brideParents || '').match(/([\u0900-\u097F]{2,15})\s*$/);
-    if (bSur && !surnames.includes(bSur[1])) surnames.push(bSur[1]);
-    const samast = full.match(/(?:आणि\s*)?(?:समस्त\s+)?([\u0900-\u097F]{2,16})\s*(?:परिवार|कुटुंब|फैमिली)/);
-    if (samast && !surnames.includes(samast[1])) surnames.push(samast[1]);
+    if (bSur && !stopWords.test(bSur[1]) && !surnames.includes(bSur[1])) surnames.push(bSur[1]);
+    const samastRe = /(?:आणि\s*|ऑणि\s*)?(?:समस्त\s+)?([\u0900-\u097F]{2,16})\s*(?:परिवार|कुटुंब|फैमिली)/g;
+    let sm;
+    while ((sm = samastRe.exec(full)) !== null) {
+      const cand = sm[1];
+      if (cand && !stopWords.test(cand) && !surnames.includes(cand)) {
+        surnames.push(cand);
+      }
+    }
     if (surnames.length >= 2) out.closingFamily = `${surnames[0]} एवं ${surnames[1]} परिवार`;
     else if (surnames.length === 1) out.closingFamily = `समस्त ${surnames[0]} परिवार`;
 
@@ -920,10 +954,10 @@
       if (!out.bride) out.bride = candidates[0].bride;
     }
 
-    // 2. Parents ("Son of ..." / "Daughter of ...")
-    const gParM = txt.match(/(?:Son\s+of|S\/o)\s+((?:Mr\.?|Shri)\s+[A-Za-z.\s&]+?(?:Mrs\.?|Smt\.?)\s+[A-Za-z.\s]+?)(?=\s+(?:with|weds|&|and|[A-Z][a-z]+\s+Daughter))/i);
+    // 2. Parents ("Son of ..." / "their son ..." / "Daughter of ...")
+    const gParM = txt.match(/(?:Son\s+of|S\/o|their\s+son)\s+((?:Mr\.?|Shri)\s+[A-Za-z.\s&]+?(?:Mrs\.?|Smt\.?)\s+[A-Za-z.\s]+?)(?=\s+(?:with|weds|&|and|ceremonies|at|on|[A-Z][a-z]+\s+Daughter|$))/i);
     if (gParM && !out.groomParents) out.groomParents = gParM[1].trim();
-    const bParM = txt.match(/(?:Daughter\s+of|D\/o)\s+((?:Mr\.?|Shri)\s+[A-Za-z.\s&]+?(?:Mrs\.?|Smt\.?)\s+[A-Za-z.\s]+?)(?=\s+(?:cordially|request|invite|at|on|$))/i);
+    const bParM = txt.match(/(?:Daughter\s+of|D\/o|their\s+daughter)\s+((?:Mr\.?|Shri)\s+[A-Za-z.\s&]+?(?:Mrs\.?|Smt\.?)\s+[A-Za-z.\s]+?)(?=\s+(?:cordially|request|invite|ceremonies|at|on|$))/i);
     if (bParM && !out.brideParents) out.brideParents = bParM[1].trim();
 
     // 3. Date extraction
@@ -945,38 +979,59 @@
       }
     }
 
-    // 5. English RSVP contacts
+    // 5. English RSVP contacts (supports space, :, -, middle dot ·, bullet •)
     if (!out.rsvpContacts) {
       const rsvpContacts = [];
-      const engPhoneRe = /([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s*(?::|-|\s)\s*(?:\+91[\s\-]*)?([6-9]\d{4}[\s\-]?\d{5})\b/g;
+      const engPhoneRe = /([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s*[·•:\-\s]+\s*(?:\+91[\s\-]*)?([6-9]\d{4}[\s\-]?\d{5})\b/g;
       let ep;
       while ((ep = engPhoneRe.exec(txt)) !== null) {
         const digits = ep[2].replace(/\D/g, '');
-        if (digits.length === 10) rsvpContacts.push({ name: ep[1].trim(), phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` });
+        if (digits.length === 10) rsvpContacts.push({ name: ep[1].replace(/\s+/g, ' ').trim(), phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` });
       }
       if (rsvpContacts.length) out.rsvpContacts = rsvpContacts;
     }
 
-    // 6. English Ceremonies
+    // 6. English Ceremonies (look 1–4 lines ahead of each ceremony heading for its date & time)
     if (!out.ceremonies) {
       const rawLines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      const engCerRe = /\b(Haldi|Mehendi|Sangeet|Sakharpuda|Mandap|Baraat|Barat|Varmala|Reception|Engagement)\b/i;
+      const engCerRe = /^(?:[\u2022\-*]?\s*)?(Carnival\s*(?:&|and)\s*Haldi|Haldi|Mehendi|Sangeet(?:\s*Night)?|Sakharpuda|Mandap(?:\s*Poojan)?|Band\s*Baja\s*Barat|Baraat|Varmala\s*Ceremony(?:\s*(?:&|and)\s*Reception)?|Reception|Engagement)\b/i;
       const ceremonies = [];
-      rawLines.forEach((ln) => {
-        if (engCerRe.test(ln) && ln.length < 90) {
-          const dt = ln.match(/(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\s+\d{4}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/i);
-          const tm = ln.match(/(\d{1,2}:\d{2}\s*(?:AM|PM)?)/i);
-          const nm = ln.replace(/[-•|]+/g, ' ').replace(/\d{1,2}:\d{2}\s*(?:AM|PM)?/i, '').trim();
-          if (nm) ceremonies.push({ name: nm, dateText: dt ? dt[1] : (out.dateText || ''), time: tm ? tm[1] : '', venue: out.venue || '' });
+      for (let i = 0; i < rawLines.length; i++) {
+        const ln = rawLines[i];
+        if (engCerRe.test(ln) && ln.length < 70) {
+          const block = rawLines.slice(i, Math.min(rawLines.length, i + 5)).join(' ');
+          const dt = block.match(/(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})/i);
+          const tm = block.match(/(\d{1,2}(?::\d{2})?\s*(?:P\s*M|A\s*M|PM|AM)(?:\s*onwards)?)/i);
+          const timeClean = tm ? tm[1].replace(/P\s*M/i, 'PM').replace(/A\s*M/i, 'AM') : '';
+          const dateClean = dt ? `${dt[1]} ${dt[2]} ${dt[3]}` : (out.dateText || '');
+          const nameClean = ln.replace(/\s+/g, ' ').trim();
+          if (!ceremonies.some((c) => c.name.toLowerCase() === nameClean.toLowerCase())) {
+            ceremonies.push({ name: nameClean, dateText: dateClean, time: timeClean, venue: out.venue || '' });
+          }
         }
-      });
-      if (ceremonies.length) out.ceremonies = ceremonies;
+      }
+      if (ceremonies.length) {
+        out.ceremonies = ceremonies;
+        const rec = ceremonies.find((c) => /Reception|Varmala/i.test(c.name)) || ceremonies[ceremonies.length - 1];
+        if (rec) {
+          out.receptionDate = rec.dateText || out.dateText || '';
+          if (rec.time) out.receptionTime = rec.time;
+          out.receptionVenue = out.venue || '';
+        }
+      }
     }
 
     // 7. Closing family fallback
     if (!out.closingFamily && out.groom && out.bride) {
       const famM = txt.match(/The\s+([A-Za-z]+\s*(?:&|and)\s*[A-Za-z]+\s+Families)/i);
       if (famM) out.closingFamily = `The ${famM[1]}`;
+      else {
+        const gLast = out.groom.trim().split(/\s+/).pop();
+        const bLast = out.bride.trim().split(/\s+/).pop();
+        if (out.groom.includes(' ') && out.bride.includes(' ') && gLast && bLast) {
+          out.closingFamily = `The ${gLast} & ${bLast} Families`;
+        }
+      }
     }
 
     return out;
