@@ -5,3 +5,7 @@ dist/
 functions/protected-templates/
 .firebase/
 *-debug.log
+APIKey.csv
+*.csv
+.env*
+functions/.env*

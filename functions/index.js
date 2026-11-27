@@ -21,8 +21,25 @@ if (!admin.apps.length) {
   admin.initializeApp();
 }
 
+// Optional local gitignored .env loader for local Express execution
+try {
+  const envFile = path.join(__dirname, '.env');
+  if (fs.existsSync(envFile)) {
+    fs.readFileSync(envFile, 'utf8').split('\n').forEach((line) => {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.+?)\s*$/);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+    });
+  }
+} catch (_e) {}
+
 const CASHFREE_APP_ID = defineSecret('CASHFREE_APP_ID');
 const CASHFREE_SECRET_KEY = defineSecret('CASHFREE_SECRET_KEY');
+
+function cashfreeBaseUrl(secretKey) {
+  return String(secretKey || '').startsWith('cfsk_ma_prod_')
+    ? 'https://api.cashfree.com/pg'
+    : 'https://sandbox.cashfree.com/pg';
+}
 
 const app = express();
 app.use(cors({ origin: true }));
@@ -169,7 +186,8 @@ app.post('/api/payments/create-order', async (req, res) => {
     const invite = snap.data();
 
     const orderId = `REI_${invite.id}_${Date.now()}`;
-    const cfRes = await fetch('https://api.cashfree.com/pg/orders', {
+    const cfBase = cashfreeBaseUrl(secretKey);
+    const cfRes = await fetch(`${cfBase}/orders`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -192,6 +210,47 @@ app.post('/api/payments/create-order', async (req, res) => {
     return res.status(cfRes.ok ? 200 : 502).json(cfData);
   } catch (err) {
     return res.status(500).json({ ok: false, error: 'Cashfree order creation failed.' });
+  }
+});
+
+/**
+ * Cashfree Order Status Verification (called after client checkout completes)
+ */
+app.post('/api/payments/verify-order', async (req, res) => {
+  const { orderId, inviteId } = req.body || {};
+  if (!orderId || !inviteId) {
+    return res.status(400).json({ ok: false, error: 'orderId and inviteId are required.' });
+  }
+  const appId = process.env.CASHFREE_APP_ID || '';
+  const secretKey = process.env.CASHFREE_SECRET_KEY || '';
+  if (!appId || !secretKey) {
+    return res.status(503).json({ ok: false, error: 'Cashfree secrets not configured.' });
+  }
+
+  try {
+    const cfBase = cashfreeBaseUrl(secretKey);
+    const cfRes = await fetch(`${cfBase}/orders/${encodeURIComponent(String(orderId))}`, {
+      headers: {
+        'x-api-version': '2023-08-01',
+        'x-client-id': appId,
+        'x-client-secret': secretKey
+      }
+    });
+    const cfData = await cfRes.json();
+    if (!cfRes.ok) return res.status(502).json(cfData);
+
+    if (cfData.order_status === 'PAID') {
+      await admin.firestore().collection('invites').doc(String(inviteId)).update({
+        paid: true,
+        shareToken: String(inviteId),
+        paymentRef: String(cfData.order_id || orderId),
+        paidAt: Date.now()
+      });
+      return res.json({ ok: true, paid: true, shareToken: String(inviteId), orderStatus: cfData.order_status });
+    }
+    return res.json({ ok: true, paid: false, orderStatus: cfData.order_status || 'ACTIVE' });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: 'Failed to verify Cashfree order.' });
   }
 });
 

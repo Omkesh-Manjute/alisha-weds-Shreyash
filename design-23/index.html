@@ -727,6 +727,26 @@
             subVenue.textContent = `Celebrations • ${inv.venue}`;
           }
         }
+        if (window.ROYAL_SAAS?.isHindiInvite(inv)) {
+          window.ROYAL_SAAS.ensureHindiFonts();
+          document.documentElement.lang = 'hi';
+          if (h1) h1.style.fontFamily = '"Noto Serif Devanagari", serif';
+          if (h2) h2.style.fontFamily = '"Noto Serif Devanagari", serif';
+          const repl = {
+            'Together With Their Families': 'सपरिवार स्नेह निमंत्रण',
+            'Save the Date': 'तारीख सुरक्षित रखें',
+            'Tap Palace Gate to Enter': 'प्रवेश के लिए द्वार स्पर्श करें',
+            'Will You Join Us?': 'क्या आप पधारेंगे?',
+            'Attending': 'सहर्ष पधारेंगे',
+            'Sending Blessings': 'सस्नेह शुभकामनाएं'
+          };
+          document.querySelectorAll('h2, p, span, button').forEach((node) => {
+            const t = node.textContent.trim();
+            if (repl[t]) node.textContent = repl[t];
+          });
+          const rsvpInp = document.getElementById('rsvp-name');
+          if (rsvpInp) rsvpInp.placeholder = 'आपका शुभ नाम';
+        }
       }
 
       if (activeInvite) {

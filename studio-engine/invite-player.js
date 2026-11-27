@@ -18,6 +18,11 @@
     if (!inv) return;
     DEMO.groom = inv.groom || DEMO.groom;
     DEMO.bride = inv.bride || DEMO.bride;
+    DEMO.isHindi = Boolean(window.ROYAL_SAAS?.isHindiInvite(inv));
+    if (DEMO.isHindi) {
+      window.ROYAL_SAAS.ensureHindiFonts();
+      document.documentElement.lang = 'hi';
+    }
     if (inv.dateText) {
       DEMO.fullDate = inv.dateText;
       const m = inv.dateText.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})/i);
@@ -25,6 +30,10 @@
         DEMO.dayNum = m[1];
         DEMO.month = m[2];
         DEMO.year = m[3];
+      } else {
+        DEMO.dayNum = '';
+        DEMO.month = inv.dateText;
+        DEMO.year = '';
       }
     }
     if (inv.venue) {

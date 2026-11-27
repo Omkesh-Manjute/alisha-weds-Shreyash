@@ -1168,13 +1168,36 @@
         document.body.appendChild(wm);
       }
 
-      if (activeInvite) {
-        document.title = `${activeInvite.groom} & ${activeInvite.bride} — Royal E-Invites`;
+      function applyCustomInviteD2(inv) {
+        if (!inv) return;
+        document.title = `${inv.groom} & ${inv.bride} — Royal E-Invites`;
         const h1 = document.querySelector('h1');
-        if (h1) h1.textContent = `${activeInvite.groom.split(' ')[0]} & ${activeInvite.bride.split(' ')[0]}`;
+        if (h1) h1.textContent = `${inv.groom.split(' ')[0]} & ${inv.bride.split(' ')[0]}`;
         const coupleHeaders = document.querySelectorAll('h2.font-script.text-wine');
-        if (coupleHeaders[0]) coupleHeaders[0].textContent = activeInvite.groom;
-        if (coupleHeaders[1]) coupleHeaders[1].textContent = activeInvite.bride;
+        if (coupleHeaders[0]) coupleHeaders[0].textContent = inv.groom;
+        if (coupleHeaders[1]) coupleHeaders[1].textContent = inv.bride;
+        if (window.ROYAL_SAAS?.isHindiInvite(inv)) {
+          window.ROYAL_SAAS.ensureHindiFonts();
+          document.documentElement.lang = 'hi';
+          coupleHeaders.forEach((el) => { el.style.fontFamily = '"Noto Serif Devanagari", serif'; });
+          const repl = {
+            'Wedding Timeline': 'वैवाहिक कार्यक्रम',
+            'The Celebration Begins': 'विवाह मुहूर्त',
+            'Location': 'विवाह स्थल',
+            'Will You Join Us?': 'क्या आप पधारेंगे?',
+            'Joyfully Accepts': 'सहर्ष स्वीकार'
+          };
+          document.querySelectorAll('h2, p, span').forEach((node) => {
+            const t = node.textContent.trim();
+            if (repl[t]) node.textContent = repl[t];
+          });
+        }
+      }
+
+      if (activeInvite) {
+        applyCustomInviteD2(activeInvite);
+      } else if (inviteParam && window.ROYAL_SAAS?.fetchInviteByIdAsync) {
+        window.ROYAL_SAAS.fetchInviteByIdAsync(inviteParam).then((inv) => { if (inv) applyCustomInviteD2(inv); });
       }
 
       /* -------------------------------------------------------------------

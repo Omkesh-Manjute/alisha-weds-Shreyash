@@ -367,16 +367,18 @@
     return users[sess.id] ? { ...users[sess.id], role: 'user' } : null;
   }
 
-  function createDraftInvite({ ownerId, ownerRole, designId, groom, bride, dateText, venue, pdfName, pdfFile, musicType, musicYoutubeId, musicLabel, audioFile }) {
+  function createDraftInvite({ ownerId, ownerRole, designId, language, groom, bride, dateText, venue, pdfName, pdfFile, musicType, musicYoutubeId, musicLabel, audioFile }) {
     const id = 'inv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const sess = getSession();
     const invites = readJson(KEYS.INVITES, []);
+    const autoLang = language === 'hi' || /[\u0900-\u097F]/.test(`${groom || ''} ${bride || ''} ${venue || ''}`) ? 'hi' : 'en';
     const item = {
       id,
       ownerUid: sess?.uid || null,
       ownerId,
       ownerRole,
       designId: designId || 'design-23',
+      language: autoLang,
       groom: groom || 'Rohan Verma',
       bride: bride || 'Ishita Kapoor',
       dateText: dateText || 'Friday, 12 February 2027',
@@ -623,10 +625,119 @@
     return false;
   }
 
+  function isHindiInvite(inv) {
+    if (!inv) return false;
+    return inv.language === 'hi' || /[\u0900-\u097F]/.test(`${inv.groom || ''} ${inv.bride || ''} ${inv.venue || ''} ${inv.dateText || ''}`);
+  }
+
+  function ensureHindiFonts() {
+    if (document.getElementById('royal-hindi-fonts')) return;
+    const link = document.createElement('link');
+    link.id = 'royal-hindi-fonts';
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@500;600;700&display=swap';
+    document.head.appendChild(link);
+  }
+
+  function cleanDevanagariName(raw) {
+    return String(raw || '')
+      .replace(/^(?:चि\.?\s*[सश][ौोी]\.?\s*[कख][ााँं]{0,2}\.?|चि\.?\s*सौ\.?|चि\.?|कु\.?|आयु\.?|सौ\.?|श्री\.?|श्रीमती\.?|स्व\.?|वर|वधू)\s*/gi, '')
+      .replace(/[|।,.:;<>~\-]+$/g, '')
+      .trim();
+  }
+
+  function extractDevanagariDetails(rawText) {
+    const out = {};
+    const lines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const full = lines.join('\n');
+
+    // Focus couple scan before footer/relatives blocks ("आपले विनीत", "स्वागतोत्सुक", "दर्शनाभिलाषी", "---PAGE2---")
+    const coupleZone = full.split(/---PAGE2---|आपले\s*विनीत|आपले\s*बिनीत|स्वागतोत्सुक|दर्शनाभिलाषी/)[0] || full;
+
+    // Bride pattern: handles OCR variations like चि.सौ.कां. / चि.सो.कां. / चि. सौ. का. / आयु. / वधू
+    const bridePatterns = [
+      /चि\s*\.?\s*[सश][ौोी]\s*\.?\s*[कख][ााँं]{0,2}\s*\.?\s*([\u0900-\u097F]{2,20})/,
+      /(?:वधू|कन्या|बधू)[\s\S]{0,60}?(?:चि\s*\.?\s*[सश][ौोी]\s*\.?\s*(?:[कख][ााँं]{0,2}\s*\.?)?|कु\s*\.?)\s*([\u0900-\u097F]{2,20})/,
+      /आयु\s*\.?\s*([\u0900-\u097F]{2,20})/
+    ];
+    for (const re of bridePatterns) {
+      const m = coupleZone.match(re);
+      if (m) {
+        const cand = cleanDevanagariName(m[1]);
+        if (cand && cand.length >= 2 && !/^(?:किव|रोजी|सुपौत्री|सुपुत्री|सुपौत्र|सुपुत्र)$/.test(cand)) {
+          out.bride = cand;
+          break;
+        }
+      }
+    }
+
+    // Groom pattern: चि. <name> (strictly skipping सौ/सो/सी/कां bride titles and trailing honorifics)
+    const groomRegex = /(?:^|[\s\n|।4])चि\s*\.\s*(?![सश][ौोी]|कां|का)([\u0900-\u097F]{2,20})/gm;
+    let gm;
+    while ((gm = groomRegex.exec(coupleZone)) !== null) {
+      const cand = cleanDevanagariName(gm[1]);
+      if (cand && cand.length >= 2 && cand !== out.bride && !/^(?:सौ|सो|कां|का|सुपौत्र|सुपुत्र|राम|महेश)$/.test(cand)) {
+        out.groom = cand;
+        break;
+      }
+    }
+    if (!out.groom) {
+      const varSection = coupleZone.match(/(?:वर|दूल्हा)[\s\S]{0,65}?चि\s*\.?\s*([\u0900-\u097F]{2,20})/);
+      if (varSection) {
+        const cand = cleanDevanagariName(varSection[1]);
+        if (cand && cand !== out.bride) out.groom = cand;
+      }
+    }
+
+    // Fallback "<Name> संग <Name>" or "<Name> परिणय <Name>"
+    if (!out.groom || !out.bride) {
+      const sang = coupleZone.match(/([\u0900-\u097F]{2,18})\s+(?:संग|परिणय|weds)\s+([\u0900-\u097F]{2,18})/);
+      if (sang) {
+        if (!out.groom) out.groom = cleanDevanagariName(sang[1]);
+        if (!out.bride) out.bride = cleanDevanagariName(sang[2]);
+      }
+    }
+
+    // Date extraction: prioritize "विवाह मुहूर्त" date, else any दि. DD/MM/YYYY or Devanagari month
+    const muhuratMatch = full.match(/(?:विवाह\s*(?:मुहूर्त|मुहुर्त)|लग्न|शुभ\s*विवाह)[\s\S]{0,65}?([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/);
+    const anyDateSlash = full.match(/(?:दि\.?|दिनांक)?\s*([०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{1,2}\s*[\/\-\.]\s*[०-९0-9]{4})/);
+    const devaMonthDate = full.match(/([०-९0-9]{1,2}\s+(?:जनवरी|फ़रवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|नवम्बर|दिसंबर)\s+[०-९0-9]{4})/);
+    if (muhuratMatch) out.dateText = muhuratMatch[1].replace(/\s+/g, '');
+    else if (devaMonthDate) out.dateText = devaMonthDate[1];
+    else if (anyDateSlash) out.dateText = anyDateSlash[1].replace(/\s+/g, '');
+
+    // Venue extraction: lines immediately following विवाहस्थळ / बिवाहस्थळ / स्थल
+    const venueIdx = lines.findIndex((l) => /(?:विवाह\s*स्थळ|बिवाह\s*स्थळ|विवाह\s*स्थल|बिवाहस्थळ|विवाहस्थळ)/.test(l));
+    if (venueIdx !== -1) {
+      const parts = [];
+      for (let i = venueIdx + 1; i < Math.min(lines.length, venueIdx + 4); i++) {
+        const ln = lines[i].replace(/^[£\-<>"'\s]+|[<>|।]+$/g, '').trim();
+        if (!ln || /^(?:वरिल|वरील|आपले|स्वागत|दर्शनाभिलाषी)/.test(ln)) break;
+        parts.push(ln.replace(/,\s*$/, ''));
+        if (parts.length >= 2) break;
+      }
+      if (parts.length) out.venue = parts.join(', ').replace(/,\s*,/g, ',').replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
+    }
+    if (!out.venue) {
+      const venueLine = lines.find((l) => /(?:लॉन्स|लॅन्ड|पॅलेस|पैलेस|हॉटेल|होटल|मंगल\s*कार्यालय|गार्डन|रिसॉर्ट)/.test(l));
+      if (venueLine) out.venue = venueLine.replace(/^[>\-"\s]+/, '').replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
+    }
+
+    return out;
+  }
+
   function extractInviteDetailsFromText(rawText) {
     const txt = String(rawText || '').replace(/\s+/g, ' ').trim();
     if (!txt) return {};
     const out = {};
+    const hasDevanagari = /[\u0900-\u097F]/.test(txt);
+    if (hasDevanagari) {
+      out.language = 'hi';
+      Object.assign(out, extractDevanagariDetails(rawText));
+      if (out.groom && out.bride && out.dateText && out.venue) return out;
+    } else {
+      out.language = 'en';
+    }
 
     // 1. Prioritize explicit wedding connectors ("weds" / "with"), skipping parent pairs (Mr/Mrs/Son of/Daughter of)
     const pairRegex = /((?:(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?)\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s+(weds|weding|with|&amp;|&|and)\s+((?:(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?)\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})/gi;
@@ -701,6 +812,8 @@
     getRsvpsForCurrentRole,
     getAdminOverview,
     syncFromCloud,
-    extractInviteDetailsFromText
+    extractInviteDetailsFromText,
+    isHindiInvite,
+    ensureHindiFonts
   };
 })(window);

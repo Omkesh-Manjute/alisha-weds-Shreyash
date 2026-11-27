@@ -209,6 +209,7 @@ service cloud.firestore {
           'groom', 'bride', 'dateText', 'venue',
           'pdfName', 'pdfUrl', 'pdfStoragePath',
           'musicType', 'musicYoutubeId', 'musicLabel', 'musicUrl', 'musicStoragePath',
+          'language',
           'paid', 'amount', 'shareToken', 'paymentRef', 'paidAt', 'createdAt'
         ]) &&
         hasRequiredFields([
@@ -237,6 +238,7 @@ service cloud.firestore {
         validStringLength(data.musicLabel, 0, 160) &&
         isValidOptionalUrlOrEmpty(data, 'musicUrl') &&
         isValidOptionalStoragePath(data, 'musicStoragePath', 'invites', data.ownerUid) &&
+        (!('language' in data) || (data.language is string && data.language in ['en', 'hi'])) &&
         data.paid is bool &&
         data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
         (data.shareToken == null || validStringLength(data.shareToken, 1, 128)) &&

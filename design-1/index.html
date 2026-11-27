@@ -1373,12 +1373,69 @@
         document.body.appendChild(wm);
       }
 
-      if (activeInvite) {
-        document.title = `${activeInvite.groom} & ${activeInvite.bride} — Royal E-Invites`;
+      function applyCustomInviteD1(inv) {
+        if (!inv) return;
+        document.title = `${inv.groom} & ${inv.bride} — Royal E-Invites`;
         const gEl = document.getElementById('groom-name');
         const bEl = document.getElementById('bride-name');
-        if (gEl) gEl.textContent = activeInvite.groom;
-        if (bEl) bEl.textContent = activeInvite.bride;
+        if (gEl) gEl.textContent = inv.groom;
+        if (bEl) bEl.textContent = inv.bride;
+
+        // Hydrate Save the Date card & Location venue
+        const sc = document.getElementById('scroll-content');
+        if (sc && inv.dateText) {
+          const dayNum = sc.querySelector('.text-\\[54px\\]');
+          const mon = sc.querySelector('.text-\\[24px\\]');
+          const yr = sc.querySelector('.text-\\[12px\\]');
+          const m = inv.dateText.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})/i);
+          if (m && dayNum && mon && yr) {
+            dayNum.textContent = m[1];
+            mon.textContent = m[2];
+            yr.textContent = m[3];
+          } else if (dayNum && mon && yr) {
+            dayNum.textContent = '';
+            mon.textContent = inv.dateText;
+            yr.textContent = '';
+          }
+        }
+        if (inv.venue) {
+          const locH3 = document.querySelector('#location h3');
+          const locP = document.querySelector('#location h3 + p');
+          if (locH3) locH3.textContent = inv.venue;
+          if (locP) locP.textContent = '';
+        }
+
+        if (window.ROYAL_SAAS?.isHindiInvite(inv)) {
+          window.ROYAL_SAAS.ensureHindiFonts();
+          document.documentElement.lang = 'hi';
+          document.body.style.fontFamily = '"Noto Sans Devanagari", "Montserrat", sans-serif';
+          [gEl, bEl].forEach((el) => { if (el) el.style.fontFamily = '"Noto Serif Devanagari", serif'; });
+          const repl = {
+            'Together With Their Families': 'सपरिवार स्नेह निमंत्रण',
+            'Son of': 'चिरंजीव (वर)',
+            'Daughter of': 'सौभाग्यकांक्षिणी (वधू)',
+            'request the pleasure of your company at their wedding': 'के शुभ विवाह के मांगलिक अवसर पर आपकी स्नेहमयी उपस्थिति प्रार्थनीय है',
+            'Save the Date': 'तारीख सुरक्षित रखें',
+            'Pull to Reveal': 'स्नेह निमंत्रण खोलें',
+            'Wedding Festivities': 'वैवाहिक कार्यक्रम',
+            'Location': 'विवाह स्थल',
+            'How to Reach': 'कैसे पहुँचें',
+            'Will You Join Us?': 'क्या आप पधारेंगे?',
+            'Joyfully Accepts': 'सहर्ष स्वीकार'
+          };
+          document.querySelectorAll('h2, p, span').forEach((node) => {
+            const t = node.textContent.trim();
+            if (repl[t]) node.textContent = repl[t];
+          });
+          const rsvpInp = document.getElementById('rsvp-name');
+          if (rsvpInp) rsvpInp.placeholder = 'आपका शुभ नाम (RSVP सूची हेतु)';
+        }
+      }
+
+      if (activeInvite) {
+        applyCustomInviteD1(activeInvite);
+      } else if (inviteParam && window.ROYAL_SAAS?.fetchInviteByIdAsync) {
+        window.ROYAL_SAAS.fetchInviteByIdAsync(inviteParam).then((inv) => { if (inv) applyCustomInviteD1(inv); });
       }
 
       /* -------------------------------------------------------------------

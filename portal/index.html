@@ -9,10 +9,11 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <style type="text/tailwindcss">
     @theme {
       --font-serif: "Playfair Display", Georgia, serif;
@@ -115,25 +116,28 @@
         <div class="lg:col-span-6 space-y-4">
           <div>
             <label class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-crimson-deep mb-1.5">
-              1. Upload Wedding Card PDF (Optional / Auto-Extract)
+              1. Upload Wedding Card (PDF or Image Photo — English / हिन्दी)
             </label>
             <div id="pdf-dropzone" class="relative rounded-2xl border-2 border-dashed border-rose-border bg-pearl p-4 text-center hover:border-crimson/60 transition-colors cursor-pointer">
-              <input id="bf-pdf" type="file" accept=".pdf,application/pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+              <input id="bf-pdf" type="file" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
               <div id="pdf-empty" class="pointer-events-none">
                 <span class="inline-flex w-9 h-9 rounded-full bg-rose-tint text-crimson items-center justify-center mb-1.5">
                   <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </span>
-                <p class="text-[12.5px] font-semibold text-crimson-deep">Tap or drop your Wedding Card PDF here</p>
-                <p class="text-[11px] text-muted mt-0.5">Auto-reads couple names, date &amp; venue from text PDFs</p>
+                <p class="text-[12.5px] font-semibold text-crimson-deep">Tap or drop your Wedding Card PDF or Photo here</p>
+                <p class="text-[11px] text-muted mt-0.5">Reads English, Hindi &amp; Marathi cards (PDF, JPG, PNG, WebP)</p>
               </div>
               <div id="pdf-loaded" class="hidden items-center justify-between gap-3 text-left bg-white border border-rose-border rounded-xl p-2.5 relative z-10">
-                <div class="min-w-0">
-                  <p id="pdf-file-name" class="text-[12.5px] font-semibold text-crimson-deep truncate"></p>
-                  <p id="pdf-parse-status" class="text-[11px] text-emerald-700 font-medium"></p>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img id="pdf-thumb" alt="Uploaded card thumbnail" class="hidden w-11 h-11 rounded-lg object-cover border border-rose-border shrink-0" />
+                  <div class="min-w-0">
+                    <p id="pdf-file-name" class="text-[12.5px] font-semibold text-crimson-deep truncate"></p>
+                    <p id="pdf-parse-status" class="text-[11px] text-emerald-700 font-medium"></p>
+                  </div>
                 </div>
-                <button id="pdf-clear-btn" type="button" class="px-2.5 py-1 rounded-full border border-rose-border text-[10.5px] font-semibold text-crimson cursor-pointer">Replace</button>
+                <button id="pdf-clear-btn" type="button" class="px-2.5 py-1 rounded-full border border-rose-border text-[10.5px] font-semibold text-crimson cursor-pointer shrink-0">Replace</button>
               </div>
             </div>
           </div>
@@ -167,12 +171,23 @@
 
         <!-- Right Column: Design Picker + Music Customizer (Preset / YouTube Link / Audio Upload) -->
         <div class="lg:col-span-6 space-y-4">
-          <div>
-            <label for="bf-design" class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-crimson-deep mb-1.5">
-              2. Choose Invitation Design (All 23 Designs)
-            </label>
-            <select id="bf-design"
-                    class="w-full rounded-xl border border-rose-border bg-pearl px-3.5 py-2.5 text-[13.5px] font-semibold text-crimson-deep focus:outline-none focus:border-crimson"></select>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-7">
+              <label for="bf-design" class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-crimson-deep mb-1.5">
+                2. Choose Invitation Design (All 23 Designs)
+              </label>
+              <select id="bf-design"
+                      class="w-full rounded-xl border border-rose-border bg-pearl px-3.5 py-2.5 text-[13.5px] font-semibold text-crimson-deep focus:outline-none focus:border-crimson"></select>
+            </div>
+            <div class="sm:col-span-5">
+              <label class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-crimson-deep mb-1.5">
+                Card Language
+              </label>
+              <div class="grid grid-cols-2 gap-1 bg-rose-soft p-1 rounded-xl border border-rose-border text-[11.5px] font-semibold">
+                <button type="button" data-card-lang="en" class="card-lang-btn py-2 px-2 rounded-lg bg-crimson text-white cursor-pointer">English</button>
+                <button type="button" data-card-lang="hi" class="card-lang-btn py-2 px-2 rounded-lg text-muted hover:text-crimson cursor-pointer">हिन्दी</button>
+              </div>
+            </div>
           </div>
 
           <!-- Background Music Picker -->
@@ -443,6 +458,7 @@
       }
 
       let musicMode = 'preset';
+      let cardLanguage = 'en';
       let uploadedPdfName = '';
       let uploadedAudioUrl = '';
       let uploadedAudioName = '';
@@ -499,8 +515,47 @@
         showToast(`Loaded audio: ${file.name}`);
       });
 
-      // PDF Upload + In-browser Text Extraction via PDF.js
+      function setCardLanguage(lang) {
+        cardLanguage = lang === 'hi' ? 'hi' : 'en';
+        document.querySelectorAll('.card-lang-btn').forEach((b) => {
+          const on = b.dataset.cardLang === cardLanguage;
+          b.className = on
+            ? 'card-lang-btn py-2 px-2 rounded-lg bg-crimson text-white cursor-pointer'
+            : 'card-lang-btn py-2 px-2 rounded-lg text-muted hover:text-crimson cursor-pointer';
+        });
+      }
+      document.querySelectorAll('.card-lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setCardLanguage(btn.dataset.cardLang));
+      });
+
+      // PDF & Image Upload + Multi-Script (English / Hindi / Marathi) Text + OCR Extraction
       const pdfInput = document.getElementById('bf-pdf');
+
+      async function runDevanagariOcrOnBitmap(bmp) {
+        if (!window.Tesseract) return '';
+        const makeCrop = (sx, sy, sw, sh, scale = 1.6) => {
+          const c = document.createElement('canvas');
+          c.width = Math.max(200, Math.round(sw * scale));
+          c.height = Math.max(200, Math.round(sh * scale));
+          const ctx = c.getContext('2d');
+          ctx.filter = 'grayscale(1) contrast(1.45) brightness(1.05)';
+          ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
+          return c;
+        };
+        const worker = await window.Tesseract.createWorker('hin+mar+eng');
+        try {
+          if (bmp.width > bmp.height * 1.15) {
+            const r1 = await worker.recognize(makeCrop(0, 0, Math.floor(bmp.width * 0.52), bmp.height));
+            const r2 = await worker.recognize(makeCrop(Math.floor(bmp.width * 0.48), 0, Math.ceil(bmp.width * 0.52), bmp.height));
+            return `${r1.data.text}\n---PAGE2---\n${r2.data.text}`;
+          }
+          const r = await worker.recognize(makeCrop(0, 0, bmp.width, bmp.height));
+          return r.data.text;
+        } finally {
+          await worker.terminate();
+        }
+      }
+
       async function handlePdfFile(file) {
         if (!file) return;
         uploadedPdfName = file.name;
@@ -508,33 +563,68 @@
         document.getElementById('pdf-loaded').classList.remove('hidden');
         document.getElementById('pdf-loaded').classList.add('flex');
         document.getElementById('pdf-file-name').textContent = file.name;
+        const thumbEl = document.getElementById('pdf-thumb');
         const statusEl = document.getElementById('pdf-parse-status');
-        statusEl.textContent = 'Reading wedding PDF details...';
+        const isImg = file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic)$/i.test(file.name);
+
+        if (isImg) {
+          thumbEl.src = URL.createObjectURL(file);
+          thumbEl.classList.remove('hidden');
+          statusEl.textContent = 'Reading wedding card photo (Hindi / Marathi / English)...';
+        } else {
+          thumbEl.classList.add('hidden');
+          thumbEl.removeAttribute('src');
+          statusEl.textContent = 'Reading wedding PDF details...';
+        }
 
         try {
-          if (window.pdfjsLib) {
+          let text = '';
+          if (isImg) {
+            const bmp = await createImageBitmap(file);
+            text = await runDevanagariOcrOnBitmap(bmp);
+          } else if (window.pdfjsLib) {
             const buf = await file.arrayBuffer();
             const doc = await window.pdfjsLib.getDocument({ data: buf }).promise;
-            let text = '';
             const maxPages = Math.min(doc.numPages, 4);
             for (let p = 1; p <= maxPages; p++) {
               const pg = await doc.getPage(p);
               const content = await pg.getTextContent();
-              text += ' ' + content.items.map((it) => it.str).join(' ');
+              let prevY = null;
+              let pgText = '';
+              for (const it of content.items) {
+                const y = it.transform ? Math.round(it.transform[5]) : null;
+                if (prevY !== null && y !== null && Math.abs(prevY - y) > 4) pgText += '\n';
+                else pgText += ' ';
+                pgText += it.str;
+                prevY = y;
+              }
+              text += (p > 1 ? `\n---PAGE${p}---\n` : '') + pgText;
             }
-            const parsed = store.extractInviteDetailsFromText(text);
-            if (parsed.groom) document.getElementById('bf-groom').value = parsed.groom;
-            if (parsed.bride) document.getElementById('bf-bride').value = parsed.bride;
-            if (parsed.dateText) document.getElementById('bf-date').value = parsed.dateText;
-            if (parsed.venue) document.getElementById('bf-venue').value = parsed.venue;
-            statusEl.textContent = parsed.groom || parsed.dateText
-              ? 'Details extracted from PDF! Review & preview below.'
-              : 'PDF attached! Confirm couple details below to preview.';
-          } else {
-            statusEl.textContent = 'PDF attached cleanly.';
+            // Scanned PDF fallback: render page 1 to canvas and OCR it
+            if (text.replace(/\s+/g, '').length < 25 && doc.numPages >= 1) {
+              statusEl.textContent = 'Scanned PDF detected — running Hindi/English OCR...';
+              const pg1 = await doc.getPage(1);
+              const vp = pg1.getViewport({ scale: 2 });
+              const cv = document.createElement('canvas');
+              cv.width = vp.width; cv.height = vp.height;
+              await pg1.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+              const bmp = await createImageBitmap(cv);
+              text = await runDevanagariOcrOnBitmap(bmp);
+            }
           }
+
+          const parsed = store.extractInviteDetailsFromText(text);
+          if (parsed.language === 'hi') setCardLanguage('hi');
+          if (parsed.groom) document.getElementById('bf-groom').value = parsed.groom;
+          if (parsed.bride) document.getElementById('bf-bride').value = parsed.bride;
+          if (parsed.dateText) document.getElementById('bf-date').value = parsed.dateText;
+          if (parsed.venue) document.getElementById('bf-venue').value = parsed.venue;
+
+          statusEl.textContent = parsed.groom || parsed.bride || parsed.dateText
+            ? 'Details extracted! Review or adjust below before preview.'
+            : 'Card attached! Confirm couple details below to preview.';
         } catch (err) {
-          statusEl.textContent = 'PDF attached! Verify details below.';
+          statusEl.textContent = 'File attached! Confirm couple details below to preview.';
         }
       }
       pdfInput?.addEventListener('change', () => {
@@ -649,6 +739,7 @@
           ownerId: sess.id,
           ownerRole: sess.role,
           designId: designSelect.value,
+          language: cardLanguage,
           groom: document.getElementById('bf-groom').value.trim(),
           bride: document.getElementById('bf-bride').value.trim(),
           dateText: document.getElementById('bf-date').value.trim(),
