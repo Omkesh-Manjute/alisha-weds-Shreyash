@@ -1004,8 +1004,11 @@
         payConfirmBtn.disabled = true;
         payConfirmBtn.textContent = 'Starting Cashfree Checkout...';
         try {
-          await store.waitForInviteSync?.(activePayInviteId);
-          const idToken = await store.getAuthIdToken?.();
+          const withTimeout = (p, ms) => Promise.race([
+            Promise.resolve(p).catch(() => null),
+            new Promise((res) => setTimeout(() => res(null), ms))
+          ]);
+          const idToken = await withTimeout(store.getAuthIdToken?.(), 1000);
           const returnUrl = window.location.protocol === 'https:'
             ? `${window.location.origin}/portal/?cf_order_id={order_id}&cf_invite_id=${encodeURIComponent(activePayInviteId)}`
             : '';
