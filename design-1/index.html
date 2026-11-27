@@ -1196,6 +1196,34 @@
       </div>
     </section>
 
+      <!-- =================================================================== -->
+    <!-- 5B. PRE-WEDDING MOMENTS PHOTO GALLERY (Rendered if 4-10 photos uploaded) -->
+    <!-- =================================================================== -->
+    <section id="prewedding-gallery" class="hidden px-6 py-12 text-center">
+      <div class="reveal-item">
+        <p class="text-[10px] tracking-[0.28em] text-gold-muted font-medium uppercase">Captured Moments</p>
+        <h2 class="font-serif text-[32px] text-wine mt-1 mb-5">Pre-Wedding Gallery</h2>
+      </div>
+      <div class="relative rounded-[24px] overflow-hidden border border-gold-soft/50 bg-[#2a141a] shadow-[0_18px_42px_rgba(110,31,47,0.16)] max-w-[330px] mx-auto">
+        <div class="aspect-[4/5] w-full overflow-hidden relative">
+          <img id="d1-pw-main" src="" alt="Pre-Wedding Moment" class="w-full h-full object-cover object-center transition-all duration-300" />
+          <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 via-black/20 to-transparent pointer-events-none"></div>
+          <span id="d1-pw-counter" class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-white/95 text-wine text-[10px] font-semibold tracking-wider shadow">1 / 4</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-center gap-3 mt-4">
+        <button id="d1-pw-prev" type="button" aria-label="Previous photo"
+                class="w-9 h-9 rounded-full border border-wine/40 bg-white text-wine flex items-center justify-center hover:bg-wine hover:text-ivory transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="d1-pw-thumbs" class="flex items-center gap-1.5 overflow-x-auto max-w-[230px] py-1"></div>
+        <button id="d1-pw-next" type="button" aria-label="Next photo"
+                class="w-9 h-9 rounded-full border border-wine/40 bg-white text-wine flex items-center justify-center hover:bg-wine hover:text-ivory transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </section>
+
     <!-- =================================================================== -->
     <!-- 6. LOCATION — HOW TO REACH                                          -->
     <!-- =================================================================== -->
@@ -1205,8 +1233,8 @@
         <h2 class="font-serif text-[34px] text-wine mt-1 mb-6">How to Reach</h2>
       </div>
 
-      <!-- Venue Photograph + Animated Dashed Arrow Route -->
-      <a href="https://www.google.com/maps/search/?api=1&query=Jalaram+Lawns+Gondia+441601"
+      <!-- Venue Photograph + Animated Dashed Arrow Route (Only shown when uploaded or default showcase) -->
+      <a id="d1-venue-photo-card" href="https://www.google.com/maps/search/?api=1&query=Jalaram+Lawns+Gondia+441601"
          target="_blank" rel="noopener noreferrer"
          class="reveal-item block relative rounded-[24px] overflow-hidden border border-gold-soft/45 shadow-[0_16px_38px_rgba(110,31,47,0.14)] bg-[#2a141a] mb-4 group">
         <img src="../design-2/assets/jalaram-lawns-gondia.jpg" alt="Jalaram Lawns, Gondia"
@@ -1360,7 +1388,7 @@
   <!-- YOUTUBE IFRAME API, FALLING HEARTS FLOW, 3D CAROUSEL & INTERACTIONS   -->
   <!-- ===================================================================== -->
   <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
-  <script src="../studio-engine/saas-store.js?v=20261128a"></script>
+  <script src="../studio-engine/saas-store.js?v=20261128b"></script>
   <script>
     (function () {
       'use strict';
@@ -1488,7 +1516,8 @@
             const line1 = isHindi
               ? (muhuratTime ? `विवाह मुहूर्त: ${muhuratTime}` : 'वैवाहिक कार्यक्रम')
               : (muhuratTime ? `Ceremonies begin at ${muhuratTime}` : 'Wedding Celebrations');
-            scrollDetailP.innerHTML = `${line1}<br /><span class="font-semibold text-wine">${inv.venue || ''}</span>`;
+            const _scrollVenue = saas?.toMixedHinglish ? saas.toMixedHinglish(inv.venue || '') : (inv.venue || '');
+            scrollDetailP.innerHTML = `${line1}<br /><span class="font-semibold text-wine">${_scrollVenue}</span>`;
           }
         }
 
@@ -1506,8 +1535,37 @@
           scrollStatusPill.textContent = (isHindi ? 'शुभ विवाह • ' : 'Save the Date • ') + formattedLong;
         }
 
+        // ── 2B. PRE-WEDDING GALLERY (4 to 10 uploaded photos)
+        const pwPhotos = Array.isArray(inv.preWeddingPhotos) ? inv.preWeddingPhotos.filter(Boolean).slice(0, 10) : [];
+        const pwSec = document.getElementById('prewedding-gallery');
+        if (pwSec && pwPhotos.length) {
+          pwSec.classList.remove('hidden');
+          let pwIdx = 0;
+          const pwMain = document.getElementById('d1-pw-main');
+          const pwCnt = document.getElementById('d1-pw-counter');
+          const pwThumbs = document.getElementById('d1-pw-thumbs');
+          const renderPw = () => {
+            if (pwMain) pwMain.src = pwPhotos[pwIdx];
+            if (pwCnt) pwCnt.textContent = `${pwIdx + 1} / ${pwPhotos.length}`;
+            if (pwThumbs) {
+              pwThumbs.innerHTML = pwPhotos.map((src, i) => `
+                <button type="button" data-pw-i="${i}" aria-label="Photo ${i + 1}"
+                        class="w-9 h-9 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${i === pwIdx ? 'border-wine scale-105' : 'border-gold-soft/45 opacity-70'}">
+                  <img src="${src}" alt="Pre-wedding ${i + 1}" class="w-full h-full object-cover" />
+                </button>`).join('');
+              pwThumbs.querySelectorAll('[data-pw-i]').forEach((b) => {
+                b.addEventListener('click', () => { pwIdx = Number(b.dataset.pwI); renderPw(); });
+              });
+            }
+          };
+          renderPw();
+          document.getElementById('d1-pw-prev')?.addEventListener('click', () => { pwIdx = (pwIdx - 1 + pwPhotos.length) % pwPhotos.length; renderPw(); });
+          document.getElementById('d1-pw-next')?.addEventListener('click', () => { pwIdx = (pwIdx + 1) % pwPhotos.length; renderPw(); });
+        }
+
         // ── 3. LOCATION SECTION
-        const venue = inv.venue || '';
+        const rawVenue = inv.venue || '';
+        const venue = saas?.toMixedHinglish ? saas.toMixedHinglish(rawVenue) : rawVenue;
         if (venue) {
           const venueQuery = encodeURIComponent(venue);
           const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${venueQuery}`;
@@ -1517,21 +1575,39 @@
           if (mapIframe) {
             mapIframe.src = embedUrl;
             mapIframe.title = `Google Map of ${venue}`;
+            if (mapIframe.parentElement) mapIframe.parentElement.className = 'relative w-full h-60 bg-[#f6efe6]';
           }
+          const venuePhotoCard = document.getElementById('d1-venue-photo-card');
           const venueImg = document.querySelector('#location img');
-          if (venueImg) {
-            venueImg.alt = venue;
-            if (!/jalaram/i.test(venue)) venueImg.src = '../assets/venues/fateh-prakash-palace.jpg';
+          const hasShowcaseVenue = /jalaram|fateh\s*prakash/i.test(venue);
+          if (venuePhotoCard) {
+            if (inv.venuePhotoUrl && venueImg) {
+              venueImg.src = inv.venuePhotoUrl;
+              venueImg.alt = venue;
+              venuePhotoCard.classList.remove('hidden');
+            } else if (!hasShowcaseVenue) {
+              // Hide static showcase palace photo when a custom party location has no uploaded photo
+              venuePhotoCard.classList.add('hidden');
+            } else if (venueImg) {
+              venueImg.alt = venue;
+              if (!/jalaram/i.test(venue)) venueImg.src = '../assets/venues/fateh-prakash-palace.jpg';
+            }
           }
           const parts = venue.split(',').map((s) => s.trim()).filter(Boolean);
           const shortVenue = parts[0] || venue;
           const cityPart = parts.slice(1).join(', ');
           document.querySelectorAll('#location h3').forEach((el) => { el.textContent = shortVenue; });
-          document.querySelectorAll('#location h3 + p').forEach((el) => { el.textContent = cityPart || venue; });
+          document.querySelectorAll('#location h3 + p').forEach((el) => {
+            el.textContent = cityPart || '';
+            el.style.display = cityPart ? '' : 'none';
+          });
           const overlayCardTitle = document.querySelector('#location a .font-serif.text-\\[13px\\]');
           if (overlayCardTitle) overlayCardTitle.textContent = shortVenue;
           const overlayCityBadge = document.querySelector('#location a > div > span');
-          if (overlayCityBadge) overlayCityBadge.textContent = parts[parts.length - 1] || '';
+          if (overlayCityBadge) {
+            const badgeText = parts.length > 1 ? parts[parts.length - 1] : 'Maps';
+            overlayCityBadge.textContent = badgeText;
+          }
           const mapBarTitle = document.querySelector('#location .border-t .font-serif');
           if (mapBarTitle) mapBarTitle.textContent = venue;
           const copyBtn = document.getElementById('copy-address-btn');
@@ -1634,24 +1710,24 @@
             'Son of': 'चिरंजीव (वर)',
             'Daughter of': 'सौभाग्यकांक्षिणी (वधू)',
             'request the pleasure of your company at their wedding': 'के शुभ विवाह के मांगलिक अवसर पर आपकी स्नेहमयी उपस्थिति प्रार्थनीय है',
-            'Save the Date': 'तारीख सुरक्षित रखें',
+            'Save the Date': 'Save the Date • शुभ विवाह',
             'Pull to Reveal': 'स्नेह निमंत्रण खोलें',
-            'Drag the tassel down (or tap)': 'निमंत्रण देखने के लिए नीचे खींचें (या स्पर्श करें)',
-            'Add to Calendar': 'कैलेंडर में जोड़ें',
-            'Celebrations': 'मांगलिक प्रसंग',
+            'Drag the tassel down (or tap)': 'Drag the tassel down (or tap)',
+            'Add to Calendar': 'Add to Calendar',
+            'Celebrations': 'Wedding Celebrations',
             'Wedding Festivities': 'वैवाहिक कार्यक्रम',
-            'Swipe left or right to explore each ceremony': 'सभी कार्यक्रम देखने के लिए बाएँ या दाएँ स्वाइप करें',
+            'Swipe left or right to explore each ceremony': 'Swipe left or right to explore each ceremony',
             'You Are Invited To The': 'सादर आमंत्रण',
-            'Location': 'विवाह स्थल',
-            'How to Reach': 'कैसे पहुँचें',
-            'Tap route to open in Maps': 'मैप्स में मार्ग देखने के लिए स्पर्श करें',
-            'Open in Maps': 'मैप्स खोलें',
-            'Get Directions': 'मार्ग देखें',
-            'Copy Address': 'पता कॉपी करें',
-            'Kindly Respond': 'कृपया उत्तर दें',
-            'Will You Join Us?': 'क्या आप पधारेंगे?',
-            '“With love, laughter & a lifetime of memories ahead. Your presence will make our special days even more meaningful.”': '“स्नेह, मुस्कान और जीवन भर की मधुर स्मृतियों के साथ — आपकी स्नेहमयी उपस्थिति हमारे इस मंगल अवसर को और भी यादगार बना देगी।”',
-            'Joyfully Accepts': 'सहर्ष स्वीकार',
+            'Location': 'Venue Location',
+            'How to Reach': 'How to Reach',
+            'Tap route to open in Maps': 'Tap route to open in Maps',
+            'Open in Maps': 'Open in Maps',
+            'Get Directions': 'Get Directions',
+            'Copy Address': 'Copy Address',
+            'Kindly Respond': 'Kindly Respond • RSVP',
+            'Will You Join Us?': 'Will You Join Us?',
+            '“With love, laughter & a lifetime of memories ahead. Your presence will make our special days even more meaningful.”': '“स्नेह, मुस्कान और जीवन भर की यादों के साथ — your presence will make our special day unforgettable.”',
+            'Joyfully Accepts': 'सहर्ष स्वीकार (Attending)',
             "We can’t wait to celebrate with you!": 'आपके आगमन एवं आशीर्वाद की प्रतीक्षा में!'
           };
           document.querySelectorAll('h2, p, span, a, button').forEach((node) => {
@@ -1670,7 +1746,7 @@
             if (repl[t]) node.textContent = repl[t];
           });
           const rsvpInp = document.getElementById('rsvp-name');
-          if (rsvpInp) rsvpInp.placeholder = 'आपका शुभ नाम (RSVP सूची हेतु)';
+          if (rsvpInp) rsvpInp.placeholder = 'आपका शुभ नाम (Your Full Name)';
         }
       }
 

@@ -374,11 +374,13 @@
     return users[sess.id] ? { ...users[sess.id], role: 'user' } : null;
   }
 
-  function createDraftInvite({ ownerId, ownerRole, designId, language, groom, bride, dateText, venue, pdfName, pdfFile, musicType, musicYoutubeId, musicLabel, audioFile, groomParents, brideParents, ceremonies, rsvpContacts, receptionDate, receptionTime, receptionVenue, receptionDresscode, closingFamily }) {
+  function createDraftInvite({ ownerId, ownerRole, designId, language, groom, bride, dateText, venue, pdfName, pdfFile, musicType, musicYoutubeId, musicLabel, audioFile, groomParents, brideParents, ceremonies, rsvpContacts, receptionDate, receptionTime, receptionVenue, receptionDresscode, closingFamily, venuePhotoUrl, preWeddingPhotos }) {
     const id = 'inv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const sess = getSession();
     const invites = readJson(KEYS.INVITES, []);
     const autoLang = language === 'hi' || /[\u0900-\u097F]/.test(`${groom || ''} ${bride || ''} ${venue || ''}`) ? 'hi' : 'en';
+    const cleanVenue = toMixedHinglish(venue || '');
+    const cleanRecVenue = toMixedHinglish(receptionVenue || '');
     const item = {
       id,
       ownerUid: sess?.uid || null,
@@ -389,16 +391,18 @@
       groom: groom || 'Rohan Verma',
       bride: bride || 'Ishita Kapoor',
       dateText: dateText || 'Friday, 12 February 2027',
-      venue: venue || 'Fateh Prakash Palace, Udaipur',
+      venue: cleanVenue || 'Fateh Prakash Palace, Udaipur',
       groomParents: groomParents || '',
       brideParents: brideParents || '',
       ceremonies: Array.isArray(ceremonies) ? ceremonies : [],
       rsvpContacts: Array.isArray(rsvpContacts) ? rsvpContacts : [],
       receptionDate: receptionDate || '',
       receptionTime: receptionTime || '7:00 PM',
-      receptionVenue: receptionVenue || '',
+      receptionVenue: cleanRecVenue || '',
       receptionDresscode: receptionDresscode || '',
       closingFamily: closingFamily || '',
+      venuePhotoUrl: typeof venuePhotoUrl === 'string' ? venuePhotoUrl : '',
+      preWeddingPhotos: Array.isArray(preWeddingPhotos) ? preWeddingPhotos.filter((x) => typeof x === 'string' && x.length > 0).slice(0, 10) : [],
       pdfName: pdfName || '',
       pdfUrl: '',
       musicType: musicType || 'preset',
@@ -773,11 +777,11 @@
     const venueIdx = lines.findIndex((l) => /(?:विवाह\s*स्थ[ळलब्ठ]{1,2}|बिवाह\s*स्थ[ळलब्ठ]{1,2}|विवाह\s*स्थल)/.test(l));
     if (venueIdx !== -1) {
       const parts = [];
-      for (let i = venueIdx + 1; i < Math.min(lines.length, venueIdx + 4); i++) {
+      for (let i = venueIdx + 1; i < Math.min(lines.length, venueIdx + 5); i++) {
         const ln = cleanDevanagariLine(lines[i]);
         if (!ln || /^(?:वरिल|वरील|आपले|स्वागत|दर्शनाभिलाषी|आपल्या)/.test(ln)) break;
         parts.push(ln.replace(/,\s*$/, ''));
-        if (parts.length >= 2) break;
+        if (parts.length >= 3) break;
       }
       if (parts.length) out.venue = parts.join(', ').replace(/,\s*,/g, ',').replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
     }
@@ -786,7 +790,7 @@
       if (vLineIdx !== -1) {
         const parts = [cleanDevanagariLine(lines[vLineIdx]).replace(/,\s*$/, '')];
         const nextLn = cleanDevanagariLine(lines[vLineIdx + 1] || '');
-        if (nextLn && !/^(?:वरिल|वरील|आपले|स्वागत|दर्शनाभिलाषी|आपल्या|---)/.test(nextLn) && /(?:रोड|रस्ता|नगर|गोंदिया|पुणे|नागपूर|मुंबई|ता\.|जि\.)/.test(nextLn)) {
+        if (nextLn && !/^(?:वरिल|वरील|आपले|स्वागत|दर्शनाभिलाषी|आपल्या|---)/.test(nextLn) && /(?:रोड|रस्ता|नगर|गोंदिया|मोदिया|पुणे|नागपूर|मुंबई|ता\.|जि\.)/.test(nextLn)) {
           parts.push(nextLn.replace(/,\s*$/, ''));
         }
         out.venue = parts.join(', ').replace(/,\s*,/g, ',').replace(/,?\s+[A-Za-z]{1,2}$/, '').trim();
@@ -803,6 +807,7 @@
           .trim();
       }
     }
+    if (out.venue) out.venue = toMixedHinglish(out.venue);
 
     // ── CEREMONIES (Handles single-column & side-by-side 2-column OCR rows on Page 2)
     const page2Raw = full.split(/---PAGE2---|(?=वैवाहिक\s*कार्यक्रम)/)[1] || full;
@@ -1037,6 +1042,48 @@
     return out;
   }
 
+  function toMixedHinglish(text) {
+    let s = String(text || '');
+    if (!s || !/[\u0900-\u097F]/.test(s)) return s;
+    const rules = [
+      // Green Land Lawns — covers all Marathi/Hindi vowel variants on 'ल' (ॅ U+0945, ँ U+0901, ं U+0902, े U+0947, ै U+0948)
+      [/(?:ग्रीन|चीन)\s*ल[\u0945\u0901\u0902\u0947\u0948](?:न्)?ड\s*ल[ॉा]न्स/g, 'Green Land Lawns'],
+      [/(?:ग्रीन|चीन)\s*ल[\u0945\u0901\u0902\u0947\u0948](?:न्)?ड\s*ल[ॉा]न/g, 'Green Land Lawn'],
+      [/जालाराम\s*ल[ॉा]न्स/g, 'Jalaram Lawns'],
+      [/फतेह\s*प्रकाश\s*प[ॅै]लेस/g, 'Fateh Prakash Palace'],
+      [/बालाघाट\s*रोड/g, 'Balaghat Road'],
+      [/ल[ॉा]न्स|लॉन्ज|लान्स/g, 'Lawns'],
+      [/ल[ॉा]न\b/g, 'Lawn'],
+      [/प[ॅै]लेस|पैलेस/g, 'Palace'],
+      [/ह[ॉो]टेल/g, 'Hotel'],
+      [/रिस[ॉो]र्ट/g, 'Resort'],
+      [/ब[ँं]क्वेट|बैंक्वेट/g, 'Banquet'],
+      [/गार्डन/g, 'Garden'],
+      [/रोड/g, 'Road'],
+      [/ह[ॉा]ल/g, 'Hall'],
+      [/स्टेशन/g, 'Station'],
+      [/कॉम्प्लेक्स/g, 'Complex'],
+      [/गोंदिया|मोदिया|गोंडिया/g, 'Gondia'],
+      [/गोरेगांव|गोरेगाँव/g, 'Goregaon'],
+      [/नागपूर|नागपुर/g, 'Nagpur'],
+      [/उदयपुर/g, 'Udaipur'],
+      [/रायपुर/g, 'Raipur'],
+      [/बालाघाट/g, 'Balaghat'],
+      [/पुणे/g, 'Pune'],
+      [/मुंबई/g, 'Mumbai'],
+      [/इंदौर/g, 'Indore'],
+      [/भोपाल/g, 'Bhopal'],
+      [/जयपुर/g, 'Jaipur'],
+      [/दिल्ली/g, 'Delhi'],
+      [/रिसेप्शन/g, 'Reception'],
+      [/कार्निवल/g, 'Carnival'],
+      [/पार्टी/g, 'Party'],
+      [/डीजे/g, 'DJ']
+    ];
+    for (const [rx, en] of rules) s = s.replace(rx, en);
+    return s.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim();
+  }
+
   function parseInviteDate(dateText) {
     if (!dateText) return null;
     const ascii = String(dateText).replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d)).trim();
@@ -1093,6 +1140,7 @@
     getAdminOverview,
     syncFromCloud,
     extractInviteDetailsFromText,
+    toMixedHinglish,
     parseInviteDate,
     formatInviteDateLong,
     isHindiInvite,

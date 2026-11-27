@@ -525,14 +525,14 @@
     </section>
 
     <!-- 3. PREM KATHA: JHAROKHA ARCH DECK -->
-    <section class="px-5 py-12 text-center border-t border-zari/30">
-      <p class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Prem Katha</p>
-      <h2 class="font-royal text-2xl text-raja mt-1 mb-5">Our Royal Journey</h2>
+    <section id="story-section" class="px-5 py-12 text-center border-t border-zari/30">
+      <p id="story-kicker" class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Prem Katha</p>
+      <h2 id="story-heading" class="font-royal text-2xl text-raja mt-1 mb-5">Our Royal Journey</h2>
 
       <div id="story-card-wrap" class="w-64 mx-auto mehrab-card bg-white p-2.5 shadow-xl">
         <div class="aspect-[4/5] rounded-t-[136px] rounded-b-xl overflow-hidden relative bg-parchment">
           <img id="story-img" src="../assets/story/story-1.jpg" alt="Our Story" class="w-full h-full object-cover object-[50%_55%] transition-all duration-300" />
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 text-left text-white">
+          <div id="story-caption-bar" class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 text-left text-white">
             <p id="story-title" class="font-serif italic text-xl leading-tight">First Glance</p>
             <p id="story-sub" class="text-[9px] tracking-[0.2em] uppercase text-zarilight mt-0.5">Udaipur Courtyard</p>
           </div>
@@ -541,11 +541,16 @@
 
       <div class="flex items-center justify-center gap-3 mt-4">
         <button id="story-prev" type="button" aria-label="Previous memory"
-                class="w-9 h-9 rounded-full border border-zari bg-white text-raja flex items-center justify-center hover:bg-raja hover:text-white transition-colors cursor-pointer">&larr;</button>
+                class="w-9 h-9 rounded-full border border-zari bg-white text-raja flex items-center justify-center hover:bg-raja hover:text-white transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <div id="story-dots" class="flex items-center gap-1.5"></div>
         <button id="story-next" type="button" aria-label="Next memory"
-                class="w-9 h-9 rounded-full border border-zari bg-white text-raja flex items-center justify-center hover:bg-raja hover:text-white transition-colors cursor-pointer">&rarr;</button>
+                class="w-9 h-9 rounded-full border border-zari bg-white text-raja flex items-center justify-center hover:bg-raja hover:text-white transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
+      <div id="story-thumbs" class="hidden mt-3 flex items-center justify-center gap-1.5 flex-wrap max-w-[290px] mx-auto"></div>
     </section>
 
     <!-- 4. SHAHI UTSAV: ROYAL CELEBRATIONS -->
@@ -588,12 +593,12 @@
 
     <!-- 6. LOCATION: FATEH PRAKASH PALACE PHOTO + ANIMATED ARROW ROUTE + LIVE MAP -->
     <section class="px-5 py-10 text-center border-t border-zari/30">
-      <p class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Royal Venue</p>
+      <p id="loc-kicker" class="text-[9.5px] font-display tracking-[0.26em] uppercase font-bold text-zari">Royal Venue</p>
       <h2 class="font-royal text-2xl text-raja mt-1 mb-4">How to Reach</h2>
 
-      <a href="https://maps.google.com/?q=Fateh+Prakash+Palace+Udaipur" target="_blank" rel="noopener noreferrer"
+      <a id="d23-venue-photo-card" href="https://maps.google.com/?q=Fateh+Prakash+Palace+Udaipur" target="_blank" rel="noopener noreferrer"
          class="block relative rounded-2xl overflow-hidden border-2 border-zari shadow-lg mb-4 bg-[#1d060b]">
-        <img src="../assets/venues/fateh-prakash-palace.jpg" alt="Fateh Prakash Palace Udaipur"
+        <img id="d23-venue-img" src="../assets/venues/fateh-prakash-palace.jpg" alt="Fateh Prakash Palace Udaipur"
              class="w-full h-48 object-cover object-center block" loading="lazy" />
         <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none"></div>
         <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -675,7 +680,7 @@
   </main>
 
   <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
-  <script src="../studio-engine/saas-store.js?v=20261128a"></script>
+  <script src="../studio-engine/saas-store.js?v=20261128b"></script>
   <script>
     (function () {
       'use strict';
@@ -767,13 +772,26 @@
         }
 
         // Location & Map
-        const venue = inv.venue || '';
+        const rawVenue = inv.venue || '';
+        const venue = saas?.toMixedHinglish ? saas.toMixedHinglish(rawVenue) : rawVenue;
         if (venue) {
           const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(venue)}`;
           const embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(venue)}&output=embed`;
           document.querySelectorAll('a[href*="maps.google.com"]').forEach((a) => { a.href = mapsUrl; });
           const locFrame = document.querySelector('iframe[title*="Google Map"]');
           if (locFrame) { locFrame.src = embedUrl; locFrame.title = `Google Map of ${venue}`; }
+          const venuePhotoCard = document.getElementById('d23-venue-photo-card');
+          const venueImg = document.getElementById('d23-venue-img');
+          const hasShowcaseVenue = /jalaram|fateh\s*prakash/i.test(venue);
+          if (venuePhotoCard) {
+            if (inv.venuePhotoUrl && venueImg) {
+              venueImg.src = inv.venuePhotoUrl;
+              venueImg.alt = venue;
+              venuePhotoCard.classList.remove('hidden');
+            } else if (!hasShowcaseVenue) {
+              venuePhotoCard.classList.add('hidden');
+            }
+          }
           const vParts = venue.split(',').map((s) => s.trim()).filter(Boolean);
           const vH3 = document.querySelector('h3.font-display.text-lg');
           if (vH3) vH3.textContent = vParts[0] || venue;
@@ -782,11 +800,28 @@
             if (p.textContent.trim() === 'Fateh Prakash Palace') p.textContent = vParts[0] || venue;
           });
           document.querySelectorAll('span').forEach((sp) => {
-            if (sp.textContent.trim() === 'Udaipur') sp.textContent = vParts[vParts.length - 1] || '';
+            if (sp.textContent.trim() === 'Udaipur') sp.textContent = vParts.length > 1 ? vParts[vParts.length - 1] : 'Maps';
             if (sp.textContent.trim() === 'City Palace Complex, Lake Pichola') sp.textContent = venue;
           });
           const copyBtn = document.getElementById('copy-addr-btn');
           if (copyBtn) copyBtn.dataset.address = venue;
+        }
+
+        // Pre-Wedding Gallery / Story Deck (hide sample couple photos if none uploaded on custom invite)
+        const pwPhotos = Array.isArray(inv.preWeddingPhotos) ? inv.preWeddingPhotos.filter(Boolean).slice(0, 10) : [];
+        if (pwPhotos.length && typeof window.__D23_SET_STORIES__ === 'function') {
+          const sk = document.getElementById('story-kicker');
+          const sh = document.getElementById('story-heading');
+          if (sk) sk.textContent = 'Captured Moments';
+          if (sh) sh.textContent = 'Pre-Wedding Gallery';
+          window.__D23_SET_STORIES__(pwPhotos.map((src, i) => ({
+            img: src,
+            title: `Moment ${i + 1}`,
+            sub: `${inv.groom} & ${inv.bride}`,
+            pos: 'object-center'
+          })));
+        } else {
+          document.getElementById('story-section')?.classList.add('hidden');
         }
 
         // Ceremonies list
@@ -834,12 +869,12 @@
           if (h2) h2.style.fontFamily = '"Noto Serif Devanagari", serif';
           const repl = {
             'Together With Their Families': 'सपरिवार स्नेह निमंत्रण',
-            'Save the Date': 'तारीख सुरक्षित रखें',
-            'Tap Palace Gate to Enter': 'प्रवेश के लिए द्वार स्पर्श करें',
+            'Save the Date': 'Save the Date • शुभ विवाह',
+            'Tap Palace Gate to Enter': 'Tap Palace Gate • प्रवेश द्वार',
             'Royal Celebrations': 'वैवाहिक कार्यक्रम',
-            'How to Reach': 'कैसे पहुँचें',
-            'Will You Grace Us?': 'क्या आप पधारेंगे?',
-            'Attending': 'सहर्ष पधारेंगे',
+            'How to Reach': 'How to Reach',
+            'Will You Grace Us?': 'Will You Join Us?',
+            'Attending': 'सहर्ष पधारेंगे (Attending)',
             'Sending Blessings': 'सस्नेह शुभकामनाएं'
           };
           document.querySelectorAll('h2, p, span, button').forEach((node) => {
@@ -1174,8 +1209,9 @@
 
       function renderStory() {
         const s = stories[sIdx];
+        if (!s) return;
         storyImg.src = s.img;
-        storyImg.className = `w-full h-full object-cover ${s.pos} transition-all duration-300`;
+        storyImg.className = `w-full h-full object-cover ${s.pos || 'object-center'} transition-all duration-300`;
         storyTitle.textContent = s.title;
         storySub.textContent = s.sub;
         storyDots.innerHTML = stories.map((_, i) =>
@@ -1184,8 +1220,26 @@
         storyDots.querySelectorAll('button').forEach((b) => {
           b.addEventListener('click', () => { sIdx = Number(b.dataset.si); renderStory(); });
         });
+        const storyThumbs = document.getElementById('story-thumbs');
+        if (storyThumbs) {
+          storyThumbs.classList.remove('hidden');
+          storyThumbs.innerHTML = stories.map((st, i) => `
+            <button type="button" data-si="${i}" aria-label="Photo ${i + 1}"
+                    class="w-9 h-9 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${i === sIdx ? 'border-raja scale-105' : 'border-zari/50 opacity-75'}">
+              <img src="${st.img}" alt="${st.title}" class="w-full h-full object-cover" />
+            </button>`).join('');
+          storyThumbs.querySelectorAll('button').forEach((b) => {
+            b.addEventListener('click', () => { sIdx = Number(b.dataset.si); renderStory(); });
+          });
+        }
       }
       renderStory();
+      window.__D23_SET_STORIES__ = (customStories) => {
+        if (!Array.isArray(customStories) || !customStories.length) return;
+        stories.splice(0, stories.length, ...customStories);
+        sIdx = 0;
+        renderStory();
+      };
       document.getElementById('story-prev')?.addEventListener('click', () => { sIdx = (sIdx - 1 + stories.length) % stories.length; renderStory(); });
       document.getElementById('story-next')?.addEventListener('click', () => { sIdx = (sIdx + 1) % stories.length; renderStory(); });
 

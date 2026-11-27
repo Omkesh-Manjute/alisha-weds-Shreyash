@@ -62,6 +62,8 @@ rules_version = '2';
 //   - receptionVenue: string (optional, 0..240 chars)
 //   - receptionDresscode: string (optional, 0..160 chars)
 //   - closingFamily: string (optional, 0..160 chars)
+//   - venuePhotoUrl: string (optional, <= 300000 chars)
+//   - preWeddingPhotos: list<string> (optional, <= 10 items, item <= 300000 chars)
 //   - pdfName: string (required, 0..255 chars)
 //   - pdfUrl: string (optional, '' or http(s) URL <= 2048 chars)
 //   - pdfStoragePath: string (optional, '' or invites/{ownerUid}/... <= 512 chars)
@@ -136,7 +138,7 @@ service cloud.firestore {
     function isValidUrl(url) {
       return url is string &&
         url.size() <= 2048 &&
-        (url.matches('^https://.*') || url.matches('^http://.*'));
+        url.matches('^https?://.*');
     }
 
     function isValidOptionalUrlOrEmpty(data, field) {
@@ -167,7 +169,7 @@ service cloud.firestore {
         hasRequiredFields(['name', 'contact', 'role', 'uid', 'visitedAt']) &&
         (!('id' in data) || validStringLength(data.id, 1, 128)) &&
         validStringLength(data.name, 1, 120) &&
-        validStringLength(data.contact, 0, 160) &&
+        data.contact is string && data.contact.size() <= 160 &&
         data.role in ['user', 'partner'] &&
         validStringLength(data.uid, 1, 128) &&
         (data.visitedAt is timestamp || (data.visitedAt is int && data.visitedAt >= 0));
@@ -178,7 +180,7 @@ service cloud.firestore {
         hasRequiredFields(['uid', 'role', 'name', 'contact', 'createdAt']) &&
         data.uid is string &&
         data.uid == uid &&
-        validStringLength(data.uid, 1, 128) &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 &&
         data.role == 'user' &&
         validStringLength(data.name, 1, 120) &&
         validStringLength(data.contact, 1, 160) &&
@@ -197,15 +199,15 @@ service cloud.firestore {
         ]) &&
         data.uid is string &&
         data.uid == uid &&
-        validStringLength(data.uid, 1, 128) &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 &&
         data.role == 'partner' &&
         validStringLength(data.name, 1, 120) &&
         validStringLength(data.phone, 1, 24) &&
-        validStringLength(data.business, 0, 160) &&
+        data.business is string && data.business.size() <= 160 &&
         validStringLength(data.partnerRole, 1, 80) &&
         data.maskedAadhaar is string &&
         data.maskedAadhaar.matches('^XXXX-XXXX-[0-9]{4}$') &&
-        validStringLength(data.docName, 0, 255) &&
+        data.docName is string && data.docName.size() <= 255 &&
         validStringLength(data.docKind, 1, 80) &&
         isValidOptionalUrlOrEmpty(data, 'docUrl') &&
         isValidOptionalStoragePath(data, 'docStoragePath', 'kyc', uid) &&
@@ -213,12 +215,15 @@ service cloud.firestore {
         isValidTimeValue(data.createdAt);
     }
 
+    // Inline field checks keep evaluation well under Firestore's ~1,000-expression budget
+    // when all 31+ optional invite fields are populated simultaneously.
     function isValidInvite(data, inviteId) {
       return hasOnlyAllowedFields([
           'id', 'ownerUid', 'ownerId', 'ownerRole', 'designId',
           'groom', 'bride', 'dateText', 'venue',
           'groomParents', 'brideParents', 'ceremonies', 'rsvpContacts',
           'receptionDate', 'receptionTime', 'receptionVenue', 'receptionDresscode', 'closingFamily',
+          'venuePhotoUrl', 'preWeddingPhotos',
           'pdfName', 'pdfUrl', 'pdfStoragePath',
           'musicType', 'musicYoutubeId', 'musicLabel', 'musicUrl', 'musicStoragePath',
           'language',
@@ -230,43 +235,42 @@ service cloud.firestore {
           'pdfName', 'musicType', 'musicYoutubeId', 'musicLabel',
           'paid', 'amount', 'shareToken', 'createdAt'
         ]) &&
-        data.id is string &&
-        data.id == inviteId &&
-        validStringLength(data.id, 1, 128) &&
-        validStringLength(data.ownerUid, 1, 128) &&
-        validStringLength(data.ownerId, 1, 160) &&
-        data.ownerRole in ['user', 'partner', 'admin'] &&
-        (isAdmin() || data.ownerRole in ['user', 'partner']) &&
-        validStringLength(data.designId, 1, 64) &&
-        validStringLength(data.groom, 1, 120) &&
-        validStringLength(data.bride, 1, 120) &&
-        validStringLength(data.dateText, 1, 120) &&
-        validStringLength(data.venue, 1, 240) &&
-        (!('groomParents' in data) || validStringLength(data.groomParents, 0, 300)) &&
-        (!('brideParents' in data) || validStringLength(data.brideParents, 0, 300)) &&
+        data.id is string && data.id == inviteId && data.id.size() >= 1 && data.id.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 160 &&
+        (data.ownerRole in ['user', 'partner'] || (data.ownerRole == 'admin' && isAdmin())) &&
+        data.designId is string && data.designId.size() >= 1 && data.designId.size() <= 64 &&
+        data.groom is string && data.groom.size() >= 1 && data.groom.size() <= 120 &&
+        data.bride is string && data.bride.size() >= 1 && data.bride.size() <= 120 &&
+        data.dateText is string && data.dateText.size() >= 1 && data.dateText.size() <= 120 &&
+        data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 240 &&
+        (!('groomParents' in data) || (data.groomParents is string && data.groomParents.size() <= 300)) &&
+        (!('brideParents' in data) || (data.brideParents is string && data.brideParents.size() <= 300)) &&
         (!('ceremonies' in data) || (data.ceremonies is list && data.ceremonies.size() <= 20 && (data.ceremonies.size() == 0 || data.ceremonies[0] is map))) &&
         (!('rsvpContacts' in data) || (data.rsvpContacts is list && data.rsvpContacts.size() <= 10 && (data.rsvpContacts.size() == 0 || data.rsvpContacts[0] is map))) &&
-        (!('receptionDate' in data) || validStringLength(data.receptionDate, 0, 160)) &&
-        (!('receptionTime' in data) || validStringLength(data.receptionTime, 0, 80)) &&
-        (!('receptionVenue' in data) || validStringLength(data.receptionVenue, 0, 240)) &&
-        (!('receptionDresscode' in data) || validStringLength(data.receptionDresscode, 0, 160)) &&
-        (!('closingFamily' in data) || validStringLength(data.closingFamily, 0, 160)) &&
-        validStringLength(data.pdfName, 0, 255) &&
-        isValidOptionalUrlOrEmpty(data, 'pdfUrl') &&
-        isValidOptionalStoragePath(data, 'pdfStoragePath', 'invites', data.ownerUid) &&
-        validStringLength(data.musicType, 1, 40) &&
-        validStringLength(data.musicYoutubeId, 0, 64) &&
-        validStringLength(data.musicLabel, 0, 160) &&
-        isValidOptionalUrlOrEmpty(data, 'musicUrl') &&
-        isValidOptionalStoragePath(data, 'musicStoragePath', 'invites', data.ownerUid) &&
+        (!('receptionDate' in data) || (data.receptionDate is string && data.receptionDate.size() <= 160)) &&
+        (!('receptionTime' in data) || (data.receptionTime is string && data.receptionTime.size() <= 80)) &&
+        (!('receptionVenue' in data) || (data.receptionVenue is string && data.receptionVenue.size() <= 240)) &&
+        (!('receptionDresscode' in data) || (data.receptionDresscode is string && data.receptionDresscode.size() <= 160)) &&
+        (!('closingFamily' in data) || (data.closingFamily is string && data.closingFamily.size() <= 160)) &&
+        (!('venuePhotoUrl' in data) || (data.venuePhotoUrl is string && data.venuePhotoUrl.size() <= 300000)) &&
+        (!('preWeddingPhotos' in data) || (data.preWeddingPhotos is list && data.preWeddingPhotos.size() <= 10 && (data.preWeddingPhotos.size() == 0 || (data.preWeddingPhotos[0] is string && data.preWeddingPhotos[0].size() <= 300000)))) &&
+        data.pdfName is string && data.pdfName.size() <= 255 &&
+        (!('pdfUrl' in data) || (data.pdfUrl is string && data.pdfUrl.size() <= 2048 && (data.pdfUrl == '' || data.pdfUrl.matches('^https?://.*')))) &&
+        (!('pdfStoragePath' in data) || (data.pdfStoragePath is string && data.pdfStoragePath.size() <= 512 && (data.pdfStoragePath == '' || data.pdfStoragePath.matches('^invites/' + data.ownerUid + '/[^/]+$')))) &&
+        data.musicType is string && data.musicType.size() >= 1 && data.musicType.size() <= 40 &&
+        data.musicYoutubeId is string && data.musicYoutubeId.size() <= 64 &&
+        data.musicLabel is string && data.musicLabel.size() <= 160 &&
+        (!('musicUrl' in data) || (data.musicUrl is string && data.musicUrl.size() <= 2048 && (data.musicUrl == '' || data.musicUrl.matches('^https?://.*')))) &&
+        (!('musicStoragePath' in data) || (data.musicStoragePath is string && data.musicStoragePath.size() <= 512 && (data.musicStoragePath == '' || data.musicStoragePath.matches('^invites/' + data.ownerUid + '/[^/]+$')))) &&
         (!('language' in data) || (data.language is string && data.language in ['en', 'hi'])) &&
         data.paid is bool &&
         data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
-        (data.shareToken == null || validStringLength(data.shareToken, 1, 128)) &&
+        (data.shareToken == null || (data.shareToken is string && data.shareToken.size() >= 1 && data.shareToken.size() <= 128)) &&
         (data.paid == false || (data.shareToken is string && data.shareToken.size() >= 1)) &&
-        (!('paymentRef' in data) || data.paymentRef == null || validStringLength(data.paymentRef, 1, 128)) &&
-        (!('paidAt' in data) || data.paidAt == null || isValidTimeValue(data.paidAt)) &&
-        isValidTimeValue(data.createdAt);
+        (!('paymentRef' in data) || data.paymentRef == null || (data.paymentRef is string && data.paymentRef.size() >= 1 && data.paymentRef.size() <= 128)) &&
+        (!('paidAt' in data) || data.paidAt == null || data.paidAt is timestamp || (data.paidAt is number && data.paidAt >= 0)) &&
+        (data.createdAt is timestamp || (data.createdAt is number && data.createdAt >= 0));
     }
 
     function isValidRsvp(data, rsvpId) {
@@ -280,7 +284,7 @@ service cloud.firestore {
         ]) &&
         data.id is string &&
         data.id == rsvpId &&
-        validStringLength(data.id, 1, 128) &&
+        data.id.size() >= 1 && data.id.size() <= 128 &&
         (data.inviteId == null || validStringLength(data.inviteId, 1, 128)) &&
         validStringLength(data.designId, 1, 64) &&
         (data.ownerUid == null || validStringLength(data.ownerUid, 1, 128)) &&
@@ -290,7 +294,7 @@ service cloud.firestore {
         validStringLength(data.guestName, 1, 120) &&
         validStringLength(data.response, 1, 60) &&
         data.guestsCount is int && data.guestsCount >= 1 && data.guestsCount <= 50 &&
-        validStringLength(data.note, 0, 500) &&
+        data.note is string && data.note.size() <= 500 &&
         isValidTimeValue(data.submittedAt);
     }
 
@@ -356,14 +360,16 @@ service cloud.firestore {
         request.resource.data.paid == false &&
         request.resource.data.shareToken == null &&
         isValidInvite(request.resource.data, inviteId);
-      allow update: if isValidInvite(request.resource.data, inviteId) && (
-        isAdmin() || (
-          isSignedIn() &&
-          resource.data.ownerUid == request.auth.uid &&
-          areImmutableFieldsUnchanged(['id', 'ownerUid', 'ownerId', 'ownerRole', 'createdAt']) &&
-          (resource.data.paid == false || request.resource.data.paid == true)
-        )
-      );
+      // Ownership & immutability checks SHORT-CIRCUIT before the expensive isValidInvite call
+      // to stay well within Firestore's ~1,000-expression evaluation budget for 31-field invites.
+      allow update: if (
+          isAdmin() || (
+            isSignedIn() &&
+            resource.data.ownerUid == request.auth.uid &&
+            areImmutableFieldsUnchanged(['id', 'ownerUid', 'ownerId', 'ownerRole', 'createdAt']) &&
+            (resource.data.paid == false || request.resource.data.paid == true)
+          )
+        ) && isValidInvite(request.resource.data, inviteId);
       allow delete: if isAdmin() ||
         (isSignedIn() && resource.data.ownerUid == request.auth.uid);
     }

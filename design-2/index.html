@@ -943,6 +943,29 @@
         </div>
       </div>
 
+      <!-- Gold Divider + Pre-Wedding Photo Gallery (Hidden unless photos uploaded) -->
+      <div id="prewedding-gallery" class="hidden reveal-item mt-10 pt-8 border-t border-gold/25">
+        <p class="text-[10px] tracking-[0.28em] uppercase text-gold-dark font-semibold">Moments Together</p>
+        <h2 class="font-script text-[42px] text-espresso leading-tight mt-0.5 mb-4">Pre-Wedding Gallery</h2>
+        <div class="max-w-[310px] mx-auto rounded-2xl overflow-hidden border border-gold/50 bg-[#2a1912] shadow-[0_16px_38px_rgba(95,70,40,0.16)] relative">
+          <div class="aspect-[4/5] w-full overflow-hidden relative">
+            <img id="d2-pw-main" src="" alt="Pre-Wedding Moment" class="w-full h-full object-cover object-center transition-all duration-300" />
+            <span id="d2-pw-counter" class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-white/95 text-espresso text-[10px] font-semibold shadow">1 / 4</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-3 mt-3.5">
+          <button id="d2-pw-prev" type="button" aria-label="Previous photo"
+                  class="w-8 h-8 rounded-full border border-gold/60 bg-white text-espresso flex items-center justify-center hover:bg-wine hover:text-alabaster transition-colors cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div id="d2-pw-thumbs" class="flex items-center gap-1.5 overflow-x-auto max-w-[220px] py-1"></div>
+          <button id="d2-pw-next" type="button" aria-label="Next photo"
+                  class="w-8 h-8 rounded-full border border-gold/60 bg-white text-espresso flex items-center justify-center hover:bg-wine hover:text-alabaster transition-colors cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
       <!-- Gold Divider + Location Header -->
       <div class="reveal-item mt-12 pt-8 border-t border-gold/25">
         <h2 class="font-script text-[44px] text-espresso leading-tight">Location</h2>
@@ -955,8 +978,8 @@
     <!-- SCREEN 6: REAL JALARAM LAWNS PHOTO + LIVE INTERACTIVE GOOGLE MAP    -->
     <!-- ------------------------------------------------------------------- -->
     <section id="venue-map" class="px-6 pb-14 text-center">
-      <!-- Real Jalaram Lawns, Gondia Venue Photograph -->
-      <div class="reveal-item relative rounded-2xl overflow-hidden border border-gold/45 shadow-[0_14px_34px_rgba(95,70,40,0.14)] bg-[#f7ecdd] mb-5">
+      <!-- Venue Photograph Card (Shown only for uploaded venuePhotoUrl or default showcase) -->
+      <div id="d2-venue-photo-card" class="reveal-item relative rounded-2xl overflow-hidden border border-gold/45 shadow-[0_14px_34px_rgba(95,70,40,0.14)] bg-[#f7ecdd] mb-5">
         <div class="relative h-52 w-full overflow-hidden">
           <img src="assets/jalaram-lawns-gondia.jpg"
                alt="Jalaram Lawns wedding venue exterior and lush green lawn in Gondia"
@@ -1150,7 +1173,7 @@
   </main>
 
   <script src="../studio-engine/firebase-config.js?v=20261127g"></script>
-  <script src="../studio-engine/saas-store.js?v=20261128a"></script>
+  <script src="../studio-engine/saas-store.js?v=20261128b"></script>
   <script>
     (function () {
       'use strict';
@@ -1229,28 +1252,67 @@
           if (mSp) mSp.textContent = inv.dateText;
         }
 
+        // Pre-Wedding Gallery (4 to 10 uploaded photos)
+        const pwPhotos = Array.isArray(inv.preWeddingPhotos) ? inv.preWeddingPhotos.filter(Boolean).slice(0, 10) : [];
+        const pwSec = document.getElementById('prewedding-gallery');
+        if (pwSec && pwPhotos.length) {
+          pwSec.classList.remove('hidden');
+          let pwIdx = 0;
+          const pwMain = document.getElementById('d2-pw-main');
+          const pwCnt = document.getElementById('d2-pw-counter');
+          const pwThumbs = document.getElementById('d2-pw-thumbs');
+          const renderPw = () => {
+            if (pwMain) pwMain.src = pwPhotos[pwIdx];
+            if (pwCnt) pwCnt.textContent = `${pwIdx + 1} / ${pwPhotos.length}`;
+            if (pwThumbs) {
+              pwThumbs.innerHTML = pwPhotos.map((src, i) => `
+                <button type="button" data-pw-i="${i}" aria-label="Photo ${i + 1}"
+                        class="w-9 h-9 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${i === pwIdx ? 'border-wine scale-105' : 'border-gold/45 opacity-70'}">
+                  <img src="${src}" alt="Pre-wedding ${i + 1}" class="w-full h-full object-cover" />
+                </button>`).join('');
+              pwThumbs.querySelectorAll('[data-pw-i]').forEach((b) => {
+                b.addEventListener('click', () => { pwIdx = Number(b.dataset.pwI); renderPw(); });
+              });
+            }
+          };
+          renderPw();
+          document.getElementById('d2-pw-prev')?.addEventListener('click', () => { pwIdx = (pwIdx - 1 + pwPhotos.length) % pwPhotos.length; renderPw(); });
+          document.getElementById('d2-pw-next')?.addEventListener('click', () => { pwIdx = (pwIdx + 1) % pwPhotos.length; renderPw(); });
+        }
+
         // Location & Map
-        const venue = inv.venue || '';
+        const rawVenue = inv.venue || '';
+        const venue = saas?.toMixedHinglish ? saas.toMixedHinglish(rawVenue) : rawVenue;
         if (venue) {
           const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
           const embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(venue)}&output=embed`;
           document.querySelectorAll('a[href*="google.com/maps"]').forEach((a) => { a.href = mapsUrl; });
           const locFrame = document.querySelector('#venue-map iframe');
           if (locFrame) { locFrame.src = embedUrl; locFrame.title = `Google Map of ${venue}`; }
+          const venuePhotoCard = document.getElementById('d2-venue-photo-card');
           const vImg = document.querySelector('#venue-map img');
-          if (vImg) {
-            vImg.alt = venue;
-            if (!/jalaram/i.test(venue)) vImg.src = '../assets/venues/fateh-prakash-palace.jpg';
+          const hasShowcaseVenue = /jalaram|fateh\s*prakash/i.test(venue);
+          if (venuePhotoCard) {
+            if (inv.venuePhotoUrl && vImg) {
+              vImg.src = inv.venuePhotoUrl;
+              vImg.alt = venue;
+              venuePhotoCard.classList.remove('hidden');
+            } else if (!hasShowcaseVenue) {
+              venuePhotoCard.classList.add('hidden');
+            } else if (vImg) {
+              vImg.alt = venue;
+              if (!/jalaram/i.test(venue)) vImg.src = '../assets/venues/fateh-prakash-palace.jpg';
+            }
           }
           const parts = venue.split(',').map((s) => s.trim()).filter(Boolean);
           const locCityP = document.querySelector('#countdown-location .border-t p:nth-of-type(1)');
           const locFullP = document.querySelector('#countdown-location .border-t p:nth-of-type(2)');
-          if (locCityP) locCityP.textContent = (parts[parts.length - 1] || venue).toUpperCase();
+          if (locCityP) locCityP.textContent = (parts.length > 1 ? parts[parts.length - 1] : venue).toUpperCase();
           if (locFullP) locFullP.textContent = venue;
           const bannerTitle = document.querySelector('#venue-map .text-\\[20px\\]');
-          if (bannerTitle) bannerTitle.textContent = venue;
+          if (bannerTitle) bannerTitle.textContent = parts[0] || venue;
           const bannerTag = document.querySelector('#venue-map .rounded-full.bg-white\\/90');
-          if (bannerTag) bannerTag.textContent = parts[parts.length - 1] || '';
+          if (bannerTag) bannerTag.textContent = parts.length > 1 ? parts[parts.length - 1] : 'Maps';
           const mapStrip = document.querySelector('#venue-map .truncate');
           if (mapStrip) mapStrip.textContent = venue;
           const copyBtn = document.getElementById('copy-address-btn');
@@ -1326,12 +1388,12 @@
           if (h1) h1.style.fontFamily = '"Noto Serif Devanagari", serif';
           coupleHeaders.forEach((el) => { el.style.fontFamily = '"Noto Serif Devanagari", serif'; });
           const repl = {
-            'Tap the Seal to Open': 'खोलने के लिए स्पर्श करें',
+            'Tap the Seal to Open': 'Tap Seal to Open • शुभ विवाह',
             'Wedding Timeline': 'वैवाहिक कार्यक्रम',
-            'The Celebration Begins': 'विवाह मुहूर्त',
-            'Location': 'विवाह स्थल',
-            'Will You Join Us?': 'क्या आप पधारेंगे?',
-            'Joyfully Accepts': 'सहर्ष स्वीकार'
+            'The Celebration Begins': 'Wedding Countdown',
+            'Location': 'Venue Location',
+            'Will You Join Us?': 'Will You Join Us?',
+            'Joyfully Accepts': 'सहर्ष स्वीकार (Attending)'
           };
           document.querySelectorAll('h2, p, span').forEach((node) => {
             if (node.children.length > 0 && node.tagName !== 'P') return;
@@ -1340,7 +1402,7 @@
           });
           document.querySelectorAll('[class*="tracking-"]').forEach((el) => { el.style.letterSpacing = 'normal'; });
           const rsvpInp = document.getElementById('rsvp-name');
-          if (rsvpInp) rsvpInp.placeholder = 'आपका शुभ नाम (RSVP सूची हेतु)';
+          if (rsvpInp) rsvpInp.placeholder = 'आपका शुभ नाम (Your Full Name)';
         }
       }
 

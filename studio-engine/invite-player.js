@@ -48,10 +48,24 @@
       }
     }
     if (inv.venue) {
-      DEMO.venueName = inv.venue.split(',')[0].trim() || inv.venue;
-      DEMO.venueAddress = inv.venue;
-      DEMO.mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(inv.venue)}`;
-      DEMO.mapsEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(inv.venue)}&output=embed`;
+      const mixedVenue = saas?.toMixedHinglish ? saas.toMixedHinglish(inv.venue) : inv.venue;
+      DEMO.venueName = mixedVenue.split(',')[0].trim() || mixedVenue;
+      DEMO.venueAddress = mixedVenue;
+      DEMO.venuePhotoUrl = inv.venuePhotoUrl || '';
+      DEMO.hideVenuePhoto = !inv.venuePhotoUrl && !/jalaram|fateh\s*prakash/i.test(mixedVenue);
+      DEMO.mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(mixedVenue)}`;
+      DEMO.mapsEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(mixedVenue)}&output=embed`;
+    }
+    DEMO.hasCustomStory = Array.isArray(inv.preWeddingPhotos) && inv.preWeddingPhotos.length > 0;
+    DEMO.hideDefaultStory = true;
+    if (DEMO.hasCustomStory) {
+      DEMO.story = inv.preWeddingPhotos.slice(0, 10).map((url, idx) => ({
+        title: `Moment ${idx + 1}`,
+        sub: `${DEMO.groom} & ${DEMO.bride}`,
+        image: url,
+        grad: '#3b0a14',
+        objectPos: 'object-center'
+      }));
     }
     if (inv.receptionTime) DEMO.muhurat = (DEMO.isHindi ? 'मुहूर्त: ' : 'Muhurat: ') + inv.receptionTime;
     if (inv.closingFamily) {
@@ -1911,6 +1925,21 @@
       dots.innerHTML = DEMO.story.map((_, i) =>
         `<button type="button" data-story-idx="${i}" aria-label="Show story photo ${i + 1}" class="h-1.5 rounded-full transition-all cursor-pointer" style="width:${i===sIdx?'16px':'6px'}; background:${i===sIdx?t.gold:t.gold+'44'};"></button>`
       ).join('');
+      const thumbBox = document.getElementById('sim-st-thumbs');
+      if (thumbBox) {
+        thumbBox.innerHTML = DEMO.story.map((st, i) => `
+          <button type="button" data-story-idx="${i}" aria-label="Thumbnail ${i + 1}"
+                  class="w-9 h-9 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition-all"
+                  style="border-color:${i===sIdx?t.gold:t.gold+'44'}; opacity:${i===sIdx?1:0.7};">
+            <img src="${st.image}" alt="Pre-wedding ${i + 1}" class="w-full h-full object-cover" />
+          </button>`).join('');
+        thumbBox.querySelectorAll('button[data-story-idx]').forEach((b) => {
+          b.addEventListener('click', () => {
+            sIdx = Number(b.dataset.storyIdx);
+            renderStory();
+          });
+        });
+      }
       dots.querySelectorAll('button[data-story-idx]').forEach((b) => {
         b.addEventListener('click', () => {
           sIdx = Number(b.dataset.storyIdx);
@@ -2034,15 +2063,16 @@
       ${buildDateRevealHTML(t)}
       ${buildFunctionsHTML(t)}
 
-      <section class="px-5 py-10 text-center">
-        <p class="text-[9.5px] tracking-[0.26em] uppercase font-semibold" style="color:${t.gold};">Moments</p>
-        <h2 style="font-family:${t.hFont}; color:${textMain};" class="text-3xl mt-1 mb-5">Our Story</h2>
+      <section id="sim-story-section" class="px-5 py-10 text-center ${DEMO.hideDefaultStory && !DEMO.hasCustomStory ? 'hidden' : ''}">
+        <p class="text-[9.5px] tracking-[0.26em] uppercase font-semibold" style="color:${t.gold};">${DEMO.hasCustomStory ? 'Captured Moments' : 'Moments'}</p>
+        <h2 style="font-family:${t.hFont}; color:${textMain};" class="text-3xl mt-1 mb-5">${DEMO.hasCustomStory ? 'Pre-Wedding Gallery' : 'Our Story'}</h2>
         <div id="sim-story-slot"></div>
         <div class="flex items-center justify-center gap-3 mt-3">
-          <button id="sim-st-prev" type="button" aria-label="Previous memory" class="w-8 h-8 rounded-full border text-xs cursor-pointer" style="border-color:${t.gold}; color:${textMain};">&larr;</button>
+          <button id="sim-st-prev" type="button" aria-label="Previous memory" class="w-8 h-8 rounded-full border flex items-center justify-center cursor-pointer" style="border-color:${t.gold}; color:${textMain};"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <span id="sim-st-dots" class="flex gap-1.5"></span>
-          <button id="sim-st-next" type="button" aria-label="Next memory" class="w-8 h-8 rounded-full border text-xs cursor-pointer" style="border-color:${t.gold}; color:${textMain};">&rarr;</button>
+          <button id="sim-st-next" type="button" aria-label="Next memory" class="w-8 h-8 rounded-full border flex items-center justify-center cursor-pointer" style="border-color:${t.gold}; color:${textMain};"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
+        ${DEMO.hasCustomStory ? `<div id="sim-st-thumbs" class="mt-3 flex items-center justify-center gap-1.5 flex-wrap max-w-[270px] mx-auto"></div>` : ''}
       </section>
 
       <section class="px-5 py-10">
@@ -2064,9 +2094,9 @@
       <section class="px-5 py-10 text-center">
         <p class="text-[9.5px] tracking-[0.26em] uppercase font-semibold" style="color:${t.gold};">Location</p>
         <h2 style="font-family:${t.hFont}; color:${textMain};" class="text-3xl mt-1 mb-4">How to Reach</h2>
-        <a href="${DEMO.mapsUrl}" target="_blank" rel="noopener noreferrer"
-           class="block relative rounded-2xl overflow-hidden border shadow-md mb-4 bg-[#1a1014]" style="border-color:${t.gold}66;">
-          <img src="${DEMO.venueImage || '../assets/venues/fateh-prakash-palace.jpg'}" alt="${DEMO.venueName}"
+        <a id="sim-venue-photo-card" href="${DEMO.mapsUrl}" target="_blank" rel="noopener noreferrer"
+           class="${DEMO.hideVenuePhoto ? 'hidden' : 'block'} relative rounded-2xl overflow-hidden border shadow-md mb-4 bg-[#1a1014]" style="border-color:${t.gold}66;">
+          <img src="${DEMO.venuePhotoUrl || DEMO.venueImage || '../assets/venues/fateh-prakash-palace.jpg'}" alt="${DEMO.venueName}"
                class="w-full h-48 object-cover object-center block" loading="lazy" />
           <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/10 pointer-events-none"></div>
           <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
