@@ -657,10 +657,13 @@
           <!-- Realistic Motion Couple Video inside Dreamy Champagne Arch -->
           <div class="w-full max-w-[270px] mx-auto mb-4 relative">
             <div class="relative overflow-hidden rounded-t-[140px] rounded-b-2xl border border-gold/55 shadow-[0_14px_34px_rgba(95,70,40,0.16)] bg-[#f7ecdb] aspect-[3/4]">
-              <video class="w-full h-full object-cover object-top block"
+              <video class="w-full h-full object-cover object-top block pointer-events-none select-none"
                      src="assets/hero-couple.mp4"
                      poster="assets/hero-couple-poster.jpg"
-                     autoplay loop muted playsinline preload="auto"
+                     autoplay loop muted playsinline webkit-playsinline preload="auto"
+                     controlsList="nodownload noplaybackrate noremoteplayback"
+                     disablePictureInPicture disableRemotePlayback
+                     oncontextmenu="return false"
                      aria-label="Shreyash and Alisha walking together in ivory wedding attire under warm hanging lights">
               </video>
               <div class="absolute inset-0 pointer-events-none"
@@ -929,27 +932,14 @@
 
         <!-- Add to Calendar Picker -->
         <div class="mt-6 flex flex-col items-center">
-          <button id="add-calendar-btn" type="button" aria-expanded="false" aria-controls="calendar-options"
+          <button id="add-calendar-btn" type="button"
                   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-gold/65 bg-white/80 text-espresso text-[10.5px] font-medium tracking-[0.18em] uppercase hover:bg-wine hover:text-alabaster hover:border-wine transition-all shadow-sm cursor-pointer">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <rect x="3" y="5" width="18" height="16" rx="3"/>
               <path d="M16 3v4M8 3v4M3 10h18M12 14v4M10 16h4" stroke-linecap="round"/>
             </svg>
-            Add to Calendar
+            <span id="add-calendar-label">Add to Calendar</span>
           </button>
-
-          <div id="calendar-options" class="hidden mt-3 flex-wrap items-center justify-center gap-2.5">
-            <a id="google-calendar-link"
-               href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Shreyash+%26+Alisha+Wedding+Celebrations&dates=20261204T053000Z%2F20261205T173000Z&details=Join+us+in+celebrating+the+wedding+of+Shreyash+Itankar+%26+Alisha+Tidke!+Ceremonies+begin+4th+December+2026+at+11%3A00+AM+IST%2C+followed+by+Varmala+Ceremony+%26+Reception+on+5th+December+2026.&location=Jalaram+Lawns%2C+Gondia%2C+MH%2C+441601"
-               target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-wine text-alabaster text-[10.5px] font-medium tracking-[0.12em] uppercase shadow-sm hover:opacity-90 transition-opacity">
-              Google Calendar
-            </a>
-            <button id="download-ics-btn" type="button"
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-gold/70 bg-white text-espresso text-[10.5px] font-medium tracking-[0.12em] uppercase shadow-sm hover:bg-cream transition-colors cursor-pointer">
-              Apple / Outlook (.ics)
-            </button>
-          </div>
         </div>
       </div>
 
@@ -1609,21 +1599,30 @@
       setInterval(updateCountdown, 1000);
 
       /* -------------------------------------------------------------------
-       * 8. ADD TO CALENDAR + COPY ADDRESS + RSVP
+       * 8. DIRECT NATIVE CALENDAR INTEGRATION (ZERO BROWSER REDIRECT)
        * ------------------------------------------------------------------- */
       const addCalendarBtn = document.getElementById('add-calendar-btn');
-      const calendarOptions = document.getElementById('calendar-options');
-      const downloadIcsBtn = document.getElementById('download-ics-btn');
+      const addCalendarLabel = document.getElementById('add-calendar-label');
+      const CAL_STORE_KEY = 'royal_einvites_cal_design2';
+
+      function markCalendarSavedUI() {
+        if (!addCalendarBtn || !addCalendarLabel) return;
+        addCalendarLabel.textContent = 'Added to Calendar';
+        addCalendarBtn.classList.remove('bg-white/80', 'text-espresso');
+        addCalendarBtn.classList.add('bg-wine', 'text-alabaster', 'border-wine');
+      }
+
+      try {
+        if (localStorage.getItem(CAL_STORE_KEY) === '1') markCalendarSavedUI();
+      } catch (e) {}
 
       addCalendarBtn?.addEventListener('click', () => {
-        if (!calendarOptions) return;
-        const isHidden = calendarOptions.classList.contains('hidden');
-        calendarOptions.classList.toggle('hidden', !isHidden);
-        calendarOptions.classList.toggle('flex', isHidden);
-        addCalendarBtn.setAttribute('aria-expanded', String(isHidden));
-      });
+        const title = 'Shreyash & Alisha Wedding Celebrations';
+        const location = 'Jalaram Lawns, Gondia, MH, 441601';
+        const description = 'Join us in celebrating the wedding of Shreyash Itankar & Alisha Tidke! Ceremonies begin 4th Dec 2026 at 11:00 AM IST.';
+        const beginMs = Date.UTC(2026, 11, 4, 5, 30, 0);
+        const endMs = Date.UTC(2026, 11, 5, 17, 30, 0);
 
-      downloadIcsBtn?.addEventListener('click', () => {
         const icsLines = [
           'BEGIN:VCALENDAR',
           'VERSION:2.0',
@@ -1631,17 +1630,51 @@
           'CALSCALE:GREGORIAN',
           'METHOD:PUBLISH',
           'BEGIN:VEVENT',
-          'UID:shreyash-alisha-wedding-2026@shreyash-weds-alisha.netlify.app',
+          'UID:shreyash-alisha-wedding-2026@royaleinvites',
           'DTSTAMP:20261125T180000Z',
           'DTSTART:20261204T053000Z',
           'DTEND:20261205T173000Z',
-          'SUMMARY:Shreyash & Alisha Wedding Celebrations',
-          'DESCRIPTION:Join us in celebrating the wedding of Shreyash Itankar & Alisha Tidke! Ceremonies begin 4th Dec 2026 at 11:00 AM IST.',
-          'LOCATION:Jalaram Lawns, Gondia, MH, 441601',
+          `SUMMARY:${title}`,
+          `DESCRIPTION:${description}`,
+          `LOCATION:${location}`,
           'STATUS:CONFIRMED',
           'END:VEVENT',
           'END:VCALENDAR'
         ].join('\r\n');
+
+        const ua = navigator.userAgent || '';
+        const isAndroid = /Android/i.test(ua);
+        const isApple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+
+        try { localStorage.setItem(CAL_STORE_KEY, '1'); } catch (e) {}
+        markCalendarSavedUI();
+
+        if (isAndroid) {
+          const intentUrl =
+            `intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;` +
+            `S.title=${encodeURIComponent(title)};` +
+            `S.eventLocation=${encodeURIComponent(location)};` +
+            `S.description=${encodeURIComponent(description)};` +
+            `l.beginTime=${beginMs};l.endTime=${endMs};end`;
+          try {
+            (window.top || window).location.href = intentUrl;
+          } catch (e) {
+            window.location.href = intentUrl;
+          }
+          showToast('Opening your phone Calendar...');
+          return;
+        }
+
+        if (isApple) {
+          const dataUri = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsLines);
+          try {
+            (window.top || window).location.href = dataUri;
+          } catch (e) {
+            window.location.href = dataUri;
+          }
+          showToast('Opening Calendar app...');
+          return;
+        }
 
         const blob = new Blob([icsLines], { type: 'text/calendar;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -1652,7 +1685,7 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
-        showToast('Calendar file downloaded');
+        showToast('Wedding event saved for Calendar');
       });
 
       async function copyTextToClipboard(text) {

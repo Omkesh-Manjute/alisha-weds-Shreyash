@@ -591,8 +591,8 @@
     </div>
   </div>
 
-  <script src="./studio-engine/themes.js?v=20261127d"></script>
-  <script src="./designs.js?v=20261127d"></script>
+  <script src="./studio-engine/themes.js?v=20261127e"></script>
+  <script src="./designs.js?v=20261127e"></script>
   <script>
     (function () {
       'use strict';
@@ -702,10 +702,64 @@
         }
       }
 
+      let lastTouchTime = 0;
+      document.addEventListener('touchstart', () => {
+        lastTouchTime = Date.now();
+        cleanupAllHoverVideos();
+      }, { passive: true });
+
+      function cleanupAllHoverVideos() {
+        document.querySelectorAll('.design-preview-stage.is-playing, .motion-reel-card.is-playing').forEach((el) => {
+          el.classList.remove('is-playing');
+        });
+        document.querySelectorAll('[data-video-slot] video').forEach((v) => {
+          try {
+            v.pause();
+            v.removeAttribute('src');
+            v.load();
+          } catch (e) {}
+          v.remove();
+        });
+      }
+
+      function mountHoverVideo(host, videoClass, videoUrl, ownerEl) {
+        if (!videoUrl) return;
+        cleanupAllHoverVideos();
+        const slot = host.querySelector('[data-video-slot]');
+        if (!slot) return;
+        const vid = document.createElement('video');
+        vid.className = videoClass;
+        vid.muted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.setAttribute('playsinline', '');
+        vid.setAttribute('webkit-playsinline', '');
+        vid.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback');
+        vid.setAttribute('disablePictureInPicture', '');
+        vid.setAttribute('disableRemotePlayback', '');
+        vid.src = videoUrl;
+        slot.appendChild(vid);
+        vid.play().catch(() => {});
+        ownerEl.classList.add('is-playing');
+      }
+
+      function bindDesktopHoverVideo(host, ownerEl, videoClass, videoUrl) {
+        if (!videoUrl) return;
+        let pointerType = 'mouse';
+        host.addEventListener('pointerenter', (e) => {
+          pointerType = e.pointerType || 'mouse';
+          if (pointerType === 'touch' || Date.now() - lastTouchTime < 800) return;
+          mountHoverVideo(host, videoClass, videoUrl, ownerEl);
+        });
+        host.addEventListener('pointerleave', () => {
+          cleanupAllHoverVideos();
+        });
+      }
+
       function renderPreviewVisual(design) {
         const hoverLayer = design.previewVideo ? `
-          <video class="hover-motion-video absolute inset-0 z-10 w-full h-full object-cover object-center opacity-0 transition-opacity duration-300 pointer-events-none"
-                 muted loop playsinline preload="none" data-src="${design.previewVideo}"></video>
+          <div data-video-slot data-video-src="${design.previewVideo}"
+               class="absolute inset-0 z-10 pointer-events-none"></div>
         ` : '';
 
         if (design.previewType === 'opening' && design.previewImage) {
@@ -887,19 +941,14 @@
         });
 
         grid.querySelectorAll('.design-preview-stage').forEach((stage) => {
-          const vid = stage.querySelector('video.hover-motion-video');
-          if (!vid) return;
-          stage.addEventListener('mouseenter', () => {
-            if (!vid.src && vid.dataset.src) vid.src = vid.dataset.src;
-            vid.currentTime = 0;
-            vid.play().catch(() => {});
-            stage.classList.add('is-playing');
-          });
-          stage.addEventListener('mouseleave', () => {
-            stage.classList.remove('is-playing');
-            vid.pause();
-            try { vid.currentTime = 0; } catch (e) {}
-          });
+          const slot = stage.querySelector('[data-video-slot]');
+          if (!slot) return;
+          bindDesktopHoverVideo(
+            stage,
+            stage,
+            'hover-motion-video w-full h-full object-cover object-center pointer-events-none',
+            slot.dataset.videoSrc
+          );
         });
       }
 
@@ -913,12 +962,13 @@
             <button type="button" data-motion-preview="${d.id}" aria-label="Preview ${d.number} ${d.title}"
                     class="motion-reel-card group relative w-[74%] sm:w-[calc((100%-16px)/2)] lg:w-[calc((100%-60px)/4)] shrink-0 snap-start rounded-[26px] border-[6px] border-[#1c1115] bg-[#1c1115] shadow-[0_14px_34px_rgba(32,12,18,0.22)] overflow-hidden text-left cursor-pointer hover:-translate-y-1 transition-transform duration-300 flex flex-col">
               <div class="relative w-full aspect-[9/14] overflow-hidden bg-rose-soft">
-                <video class="motion-reel-video w-full h-full object-cover object-center"
-                       muted loop playsinline preload="none" poster="${d.motionPoster || d.previewImage || ''}" data-src="${d.previewVideo || ''}"></video>
-                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 border border-rose-border text-crimson-deep text-[9px] font-bold tracking-[0.12em] uppercase shadow-2xs pointer-events-none">
+                <img src="${d.motionPoster || d.previewImage || ''}" alt="${d.number} ${d.title}"
+                     class="w-full h-full object-cover object-center pointer-events-none" loading="lazy" />
+                <div data-video-slot data-video-src="${d.previewVideo || ''}" class="absolute inset-0 z-10 pointer-events-none"></div>
+                <span class="absolute top-2.5 left-2.5 z-20 px-2.5 py-0.5 rounded-full bg-white/95 border border-rose-border text-crimson-deep text-[9px] font-bold tracking-[0.12em] uppercase shadow-2xs pointer-events-none">
                   ${d.number}
                 </span>
-                <span class="motion-play-pill absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1c1115]/75 text-white text-[8.5px] font-semibold tracking-[0.08em] uppercase backdrop-blur-xs transition-opacity duration-200 pointer-events-none">
+                <span class="motion-play-pill absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1c1115]/75 text-white text-[8.5px] font-semibold tracking-[0.08em] uppercase backdrop-blur-xs transition-opacity duration-200 pointer-events-none">
                   <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
                   Hover
                 </span>
@@ -932,23 +982,18 @@
           .join('');
 
         strip.querySelectorAll('button[data-motion-preview]').forEach((btn) => {
-          const vid = btn.querySelector('video.motion-reel-video');
+          const slot = btn.querySelector('[data-video-slot]');
           btn.addEventListener('click', () => {
             const target = designs.find((d) => d.id === btn.getAttribute('data-motion-preview'));
             if (target) openPreviewModal(target);
           });
-          if (vid) {
-            btn.addEventListener('mouseenter', () => {
-              if (!vid.src && vid.dataset.src) vid.src = vid.dataset.src;
-              vid.currentTime = 0;
-              vid.play().catch(() => {});
-              btn.classList.add('is-playing');
-            });
-            btn.addEventListener('mouseleave', () => {
-              btn.classList.remove('is-playing');
-              vid.pause();
-              try { vid.currentTime = 0; } catch (e) {}
-            });
+          if (slot) {
+            bindDesktopHoverVideo(
+              btn,
+              btn,
+              'motion-reel-video w-full h-full object-cover object-center pointer-events-none',
+              slot.dataset.videoSrc
+            );
           }
         });
 
@@ -962,6 +1007,7 @@
       }
 
       function openPreviewModal(design) {
+        cleanupAllHoverVideos();
         previewedDesignId = design.id;
         modalNumber.textContent = design.price ? `${design.number} • ${design.price}` : design.number;
         modalTitle.textContent = design.title;

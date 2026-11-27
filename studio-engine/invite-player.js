@@ -2066,20 +2066,81 @@
     wireStoryCarousel(t);
     wireCountdown();
 
-    document.getElementById('sim-ics-btn').addEventListener('click', () => {
+    const icsBtn = document.getElementById('sim-ics-btn');
+    const CAL_STORE_KEY = `royal_einvites_cal_${t.id}`;
+    const markCalSaved = () => {
+      if (!icsBtn) return;
+      icsBtn.textContent = 'Added to Calendar';
+      icsBtn.style.background = t.main;
+      icsBtn.style.color = '#ffffff';
+    };
+    try {
+      if (localStorage.getItem(CAL_STORE_KEY) === '1') markCalSaved();
+    } catch (e) {}
+
+    icsBtn.addEventListener('click', () => {
+      const title = `${DEMO.groom} & ${DEMO.bride} Wedding`;
+      const location = `${DEMO.venueName}, ${DEMO.venueAddress}`;
+      const description = `Join us for the wedding celebrations of ${DEMO.groom} & ${DEMO.bride} at ${DEMO.venueName}, Udaipur.`;
+      const beginMs = Date.UTC(2027, 1, 12, 17, 0, 0);
+      const endMs = Date.UTC(2027, 1, 13, 18, 0, 0);
       const ics = [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT',
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Royal E-Invites//Wedding//EN',
+        'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+        `UID:rohan-ishita-wedding-20270212-${t.id}@royaleinvites`,
+        'DTSTAMP:20261125T180000Z',
         'DTSTART:20270212T170000Z', 'DTEND:20270213T180000Z',
-        'SUMMARY:Rohan & Ishita Wedding',
-        'LOCATION:Fateh Prakash Palace, City Palace Complex, Lake Pichola, Udaipur 313001',
+        `SUMMARY:${title}`,
+        `DESCRIPTION:${description}`,
+        `LOCATION:${location}`,
+        'STATUS:CONFIRMED',
         'END:VEVENT', 'END:VCALENDAR'
       ].join('\r\n');
+
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      const isApple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+
+      try { localStorage.setItem(CAL_STORE_KEY, '1'); } catch (e) {}
+      markCalSaved();
+
+      if (isAndroid) {
+        const intentUrl =
+          `intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;` +
+          `S.title=${encodeURIComponent(title)};` +
+          `S.eventLocation=${encodeURIComponent(location)};` +
+          `S.description=${encodeURIComponent(description)};` +
+          `l.beginTime=${beginMs};l.endTime=${endMs};end`;
+        try {
+          (window.top || window).location.href = intentUrl;
+        } catch (e) {
+          window.location.href = intentUrl;
+        }
+        showToast('Opening your phone Calendar...');
+        return;
+      }
+
+      if (isApple) {
+        const dataUri = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+        try {
+          (window.top || window).location.href = dataUri;
+        } catch (e) {
+          window.location.href = dataUri;
+        }
+        showToast('Opening Calendar app...');
+        return;
+      }
+
       const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = `Rohan-Ishita-${t.name.replace(/\s+/g, '-')}.ics`;
+      document.body.appendChild(a);
       a.click();
-      showToast('Calendar invite (.ics) downloaded');
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      showToast('Wedding event saved for Calendar');
     });
 
     document.getElementById('sim-copy-addr').addEventListener('click', () => {
