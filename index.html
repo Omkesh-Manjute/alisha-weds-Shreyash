@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal E-Invites — Modern Digital Wedding Invitations</title>
+  <meta name="description" content="Explore bespoke digital wedding invitation designs crafted for modern celebrations. Preview interactive cards live and choose the style for your big day." />
+  <meta property="og:title" content="Royal E-Invites — Digital Wedding Invitation Studio" />
+  <meta property="og:description" content="Browse interactive wedding invitation designs, test live mobile previews, and choose your favorite style." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./design-2/assets/hero-couple-poster.jpg" />
+  <link rel="icon" href="data:," />
+
+  <!-- Modern Editorial Serif + Clean Geometric Sans + 20 Theme Display Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Amita:wght@700&family=Arapey:ital@0;1&family=Ballet:opsz@16..72&family=Berkshire+Swash&family=Birthstone+Bounce:wght@500&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400&family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=Corinthia:wght@700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@400;600;700&family=DM+Serif+Display:ital@0;1&family=Dancing+Script:wght@600;700&family=Della+Respira&family=Forum&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Gilda+Display&family=Gloock&family=Great+Vibes&family=Imperial+Script&family=Italiana&family=Italianno&family=Kaushan+Script&family=Libre+Caslon+Display&family=Marcellus&family=Marcellus+SC&family=Parisienne&family=Petit+Formal+Script&family=Pinyon+Script&family=Playfair+Display+SC:wght@400;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Prata&family=Rozha+One&family=Sacramento&family=Tangerine:wght@700&family=WindSong:wght@500&family=Yeseva+One&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS v4 Browser Build -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-serif: "Playfair Display", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+      --color-crimson: #8e1d30;
+      --color-crimson-dark: #631120;
+      --color-crimson-deep: #3b0a14;
+      --color-rose-soft: #fdf3f5;
+      --color-rose-tint: #f8e1e5;
+      --color-rose-border: #edd0d6;
+      --color-blush: #d96b7c;
+      --color-ink: #2a181c;
+      --color-muted: #6e555a;
+      --color-pearl: #fffafb;
+    }
+  </style>
+
+  <style>
+    :root {
+      --crimson: #8e1d30;
+      --crimson-dark: #631120;
+      --rose-soft: #fdf3f5;
+      --rose-tint: #f8e1e5;
+      --ink: #2a181c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: #fffafb;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(217, 107, 124, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 8%, rgba(142, 29, 48, 0.09), transparent 36%),
+        #fffafb;
+    }
+
+    .glass-nav {
+      background: rgba(255, 250, 251, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .design-card {
+      background: #ffffff;
+      border: 1px solid rgba(142, 29, 48, 0.14);
+      box-shadow: 0 12px 34px rgba(99, 17, 32, 0.06);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.3s ease,
+                  border-color 0.3s ease;
+    }
+
+    .design-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(142, 29, 48, 0.32);
+      box-shadow: 0 22px 46px rgba(99, 17, 32, 0.12);
+    }
+
+    .filter-pill {
+      transition: all 0.2s ease;
+    }
+
+    .filter-pill.active {
+      background: #8e1d30;
+      color: #ffffff;
+      border-color: #8e1d30;
+      box-shadow: 0 6px 16px rgba(142, 29, 48, 0.24);
+    }
+
+    /* Mobile Preview Modal */
+    .preview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(34, 8, 14, 0.72);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .preview-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .phone-frame {
+      width: min(390px, 100%);
+      height: min(770px, 86vh);
+      border-radius: 34px;
+      border: 6px solid #2b1318;
+      background: #fffafb;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.42);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #3b0a14;
+      color: #fffafb;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      box-shadow: 0 12px 28px rgba(59, 10, 20, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-slow {
+      animation: floatSlow 3.8s ease-in-out infinite;
+    }
+
+    .no-scrollbar {
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .design-preview-stage.is-playing .hover-motion-bg {
+      opacity: 0.55;
+    }
+    .design-preview-stage.is-playing .hover-motion-video {
+      opacity: 1;
+    }
+    .design-preview-stage.is-playing .static-caption {
+      opacity: 0;
+    }
+    .motion-reel-card.is-playing .motion-play-pill {
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP STICKY NAVIGATION                                                 -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 glass-nav border-b border-rose-border/70">
+    <div class="w-full px-3 sm:px-5 lg:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#home" class="inline-flex items-center gap-2.5 group">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-crimson to-crimson-dark text-white flex items-center justify-center shadow-sm">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+            <path d="M3 7l9 6 9-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="flex flex-col leading-none">
+          <span class="font-serif text-[19px] font-semibold tracking-tight text-crimson-deep">Royal E-Invites</span>
+          <span class="text-[9.5px] uppercase tracking-[0.2em] text-muted mt-0.5 font-medium">Digital Wedding Studio</span>
+        </span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-[13px] font-medium text-muted" aria-label="Main navigation">
+        <a href="#home" class="hover:text-crimson transition-colors">Home</a>
+        <a href="#designs" class="hover:text-crimson transition-colors">Designs</a>
+        <a href="#about" class="hover:text-crimson transition-colors">About</a>
+        <a href="./terms/" class="hover:text-crimson transition-colors">Terms</a>
+        <a href="./privacy/" class="hover:text-crimson transition-colors">Privacy</a>
+        <a href="#contact" class="hover:text-crimson transition-colors">Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="header-book-btn"
+                class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-crimson text-white text-[12px] font-semibold shadow-sm hover:bg-crimson-dark transition-colors cursor-pointer">
+          Book Now
+        </button>
+        <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false"
+                class="md:hidden w-9 h-9 rounded-xl border border-rose-border bg-white flex items-center justify-center text-ink hover:bg-rose-soft cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-rose-border/70 bg-pearl px-4 py-3 space-y-1 text-[13.5px] font-medium">
+      <a href="#home" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Home</a>
+      <a href="#designs" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Designs</a>
+      <a href="#about" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">About</a>
+      <a href="./terms/" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Terms &amp; Conditions</a>
+      <a href="./privacy/" class="mobile-nav-link block px-3 py-2 rounded-lg text-ink hover:bg-rose-soft hover:text-crimson">Privacy Policy</a>
+      <a href="#contact" class="mobile-nav-link block px-3 py-2 rounded-lg text-crimson font-semibold hover:bg-rose-soft">Contact &amp; Book Now</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================================================================== -->
+    <!-- HERO SECTION (HOME)                                                 -->
+    <!-- =================================================================== -->
+    <section id="home" class="relative overflow-hidden border-b border-rose-border/60">
+      <div class="w-full px-3 sm:px-5 lg:px-6 pt-10 pb-12 sm:pt-14 sm:pb-16">
+        <div class="max-w-4xl mx-auto text-center">
+          <div class="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-rose-tint/75 border border-rose-border text-crimson text-[9.5px] sm:text-[11px] font-semibold tracking-[0.1em] sm:tracking-[0.16em] uppercase whitespace-nowrap mb-5">
+            <span class="w-1.5 h-1.5 rounded-full bg-crimson shrink-0"></span>
+            Modern Interactive Wedding Invitations
+          </div>
+
+          <h1 class="font-serif text-[34px] sm:text-[50px] leading-[1.12] font-semibold text-crimson-deep tracking-tight">
+            Celebrate Your Big Day With a <span class="italic text-crimson">Royal Digital Invite</span>
+          </h1>
+
+          <p class="text-[14px] sm:text-[16px] leading-relaxed text-muted max-w-xl mx-auto mt-4">
+            Browse our ready-to-customize wedding card templates, test every animation live on mobile, and pick the perfect invitation for your celebration.
+          </p>
+
+          <div class="mt-7 flex items-center justify-center gap-3 flex-wrap">
+            <a href="#designs"
+               class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-crimson text-white text-[13px] font-semibold shadow-[0_10px_24px_rgba(142,29,48,0.26)] hover:bg-crimson-dark transition-all">
+              View Invitation Designs
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <a href="#about"
+               class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-rose-border bg-white text-ink text-[13px] font-semibold hover:bg-rose-soft transition-all">
+              How It Works
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEE THEM IN MOTION (SWIPEABLE REEL STRIP)                           -->
+    <!-- =================================================================== -->
+    <section id="motion" class="border-b border-rose-border/60 bg-white/60">
+      <div class="w-full px-3 sm:px-5 lg:px-6 py-8 sm:py-10">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson">Live Motion Showcase</p>
+            <h2 class="font-serif text-[26px] sm:text-[32px] font-semibold text-crimson-deep mt-1">
+              See Them in Motion
+            </h2>
+            <p class="text-[13px] sm:text-[13.5px] text-muted mt-1">
+              Hover over any phone preview to watch its step-by-step opening and interactive flow &mdash; swipe or use arrows to browse all 22 designs.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="motion-prev" type="button" aria-label="Scroll motion previews left"
+                    class="w-9 h-9 rounded-full border border-rose-border bg-white text-crimson-deep flex items-center justify-center hover:bg-rose-soft transition-colors cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button id="motion-next" type="button" aria-label="Scroll motion previews right"
+                    class="w-9 h-9 rounded-full border border-rose-border bg-white text-crimson-deep flex items-center justify-center hover:bg-rose-soft transition-colors cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="motion-strip" class="no-scrollbar flex gap-3 sm:gap-4 lg:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1">
+          <!-- Populated dynamically from WEDDING_DESIGNS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- DESIGNS CATALOG SECTION                                             -->
+    <!-- =================================================================== -->
+    <section id="designs" class="w-full px-3 sm:px-5 lg:px-6 py-10 sm:py-12">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson">Design Catalog</p>
+          <h2 class="font-serif text-[28px] sm:text-[34px] font-semibold text-crimson-deep mt-1">
+            Choose Your Invitation Style
+          </h2>
+          <p class="text-[13.5px] text-muted mt-1">
+            Hover on any card preview to see it in motion. Every design is customizable with your names, photos, dates, music, and venue map.
+          </p>
+        </div>
+
+        <div id="filter-bar" class="flex items-center flex-wrap gap-2" role="tablist" aria-label="Filter wedding invitation designs">
+          <!-- Populated dynamically by designs.js -->
+        </div>
+      </div>
+
+      <div id="designs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <!-- Populated dynamically from WEDDING_DESIGNS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABOUT SECTION                                                       -->
+    <!-- =================================================================== -->
+    <section id="about" class="bg-rose-soft/70 border-y border-rose-border/70 py-12 sm:py-14">
+      <div class="w-full px-3 sm:px-5 lg:px-6">
+        <div class="max-w-3xl mb-8">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson">About Royal E-Invites</p>
+          <h2 class="font-serif text-[28px] sm:text-[34px] font-semibold text-crimson-deep mt-1">
+            Designed to Feel Personal, Built for WhatsApp Sharing
+          </h2>
+          <p class="text-[13.5px] sm:text-[14.5px] leading-relaxed text-muted mt-2.5">
+            Instead of static PDFs that guests struggle to zoom on phones, we craft lightweight web invitations tailored to Indian weddings — blending modern crimson elegance, interactive reveals, background music, and instant Google Maps directions.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="rounded-2xl bg-white border border-rose-border/80 p-6 shadow-xs">
+            <span class="inline-flex w-9 h-9 rounded-xl bg-rose-tint text-crimson text-[12px] font-bold items-center justify-center mb-4">01</span>
+            <h3 class="font-serif text-[20px] font-semibold text-crimson-deep">Select a Template</h3>
+            <p class="text-[13px] leading-relaxed text-muted mt-1.5">
+              Preview our live interactive designs on your phone and pick the style that matches your wedding theme.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-rose-border/80 p-6 shadow-xs">
+            <span class="inline-flex w-9 h-9 rounded-xl bg-rose-tint text-crimson text-[12px] font-bold items-center justify-center mb-4">02</span>
+            <h3 class="font-serif text-[20px] font-semibold text-crimson-deep">Share Event Details</h3>
+            <p class="text-[13px] leading-relaxed text-muted mt-1.5">
+              Send us your couple names, ceremony schedule, photos or short video clip, song preference, and venue link.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-rose-border/80 p-6 shadow-xs">
+            <span class="inline-flex w-9 h-9 rounded-xl bg-rose-tint text-crimson text-[12px] font-bold items-center justify-center mb-4">03</span>
+            <h3 class="font-serif text-[20px] font-semibold text-crimson-deep">Share Your Live Link</h3>
+            <p class="text-[13px] leading-relaxed text-muted mt-1.5">
+              Receive a fast, mobile-ready web link to send directly to family and friends over WhatsApp in one tap.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CONTACT & DIRECT BOOKING SECTION                                    -->
+    <!-- =================================================================== -->
+    <section id="contact" class="border-t border-rose-border/60 bg-white/75">
+      <div class="w-full px-3 sm:px-5 lg:px-6 py-10 sm:py-12">
+        <div class="rounded-3xl bg-gradient-to-br from-[#fdf4f6] via-white to-[#f9e9ec] border border-rose-border p-6 sm:p-10 shadow-[0_14px_34px_rgba(99,17,32,0.06)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+          <div class="max-w-xl">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson">Order &amp; Customization</p>
+            <h2 class="font-serif text-[28px] sm:text-[36px] font-semibold text-crimson-deep leading-tight mt-1">
+              Ready to Book Your Wedding Invite?
+            </h2>
+            <p class="text-[13.5px] sm:text-[14.5px] text-muted leading-relaxed mt-2.5">
+              Call or message us directly on WhatsApp with your selected design. Share your names, ceremony timings, photos, and venue location &mdash; we customize and deliver your live invitation link fast.
+            </p>
+            <div class="mt-4 inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-rose-border text-crimson-deep text-[13px] font-semibold shadow-2xs">
+              <svg class="w-4 h-4 text-crimson shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Contact: +91 83297 76361</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <button type="button" id="contact-book-btn"
+                    class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-crimson text-white text-[12.5px] font-semibold tracking-[0.06em] uppercase shadow-[0_10px_22px_rgba(142,29,48,0.25)] hover:bg-crimson-dark transition-all cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.88.52 3.7 1.51 5.29L2 22l4.85-1.48A9.97 9.97 0 0 0 12.03 22C17.55 22 22 17.52 22 12S17.55 2 12.03 2zm5.79 14.13c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.27-.3.6-.38.8-.38h.58c.18 0 .43-.07.68.52.25.6.85 2.08.92 2.23.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.08 1.15 1.03 2.12 1.35 2.42 1.5.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.75.83 2.05.98.3.15.5.22.58.35.07.12.07.72-.17 1.4z"/>
+              </svg>
+              Book Now on WhatsApp
+            </button>
+            <a href="tel:+918329776361"
+               class="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-rose-border bg-white text-crimson-deep text-[12.5px] font-semibold tracking-[0.06em] uppercase hover:bg-rose-soft transition-colors">
+              Call Now
+            </a>
+            <button type="button" id="copy-phone-btn"
+                    class="inline-flex items-center gap-1.5 px-4 py-3 rounded-full border border-rose-border bg-white text-muted text-[12px] font-semibold hover:text-crimson hover:bg-rose-soft transition-colors cursor-pointer">
+              Copy Number
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER                                                                -->
+  <!-- ===================================================================== -->
+  <footer class="bg-crimson-deep text-rose-soft/90 border-t border-crimson/40">
+    <div class="w-full px-3 sm:px-5 lg:px-6 py-10">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 items-start">
+        <div>
+          <div class="inline-flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-crimson text-white flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+                <path d="M3 7l9 6 9-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="font-serif text-[19px] font-semibold text-white">Royal E-Invites</span>
+          </div>
+          <p class="text-[12.5px] leading-relaxed text-rose-tint/75 mt-3 max-w-xs">
+            Interactive digital wedding invitations crafted for seamless mobile viewing and instant WhatsApp sharing.
+          </p>
+          <p class="text-[12.5px] text-white font-medium mt-3">
+            Call / WhatsApp: <a href="tel:+918329776361" class="underline decoration-rose-tint/45 hover:text-rose-tint">+91 83297 76361</a>
+          </p>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-tint/70 mb-3">Quick Links</p>
+          <ul class="space-y-2 text-[13px] text-rose-tint/90">
+            <li><a href="#home" class="hover:text-white transition-colors">Home</a></li>
+            <li><a href="#designs" class="hover:text-white transition-colors">Invitation Designs</a></li>
+            <li><a href="#about" class="hover:text-white transition-colors">About</a></li>
+            <li><a href="#contact" class="hover:text-white transition-colors">Contact &amp; Booking</a></li>
+            <li><a href="./terms/" class="hover:text-white transition-colors">Terms &amp; Conditions</a></li>
+            <li><a href="./privacy/" class="hover:text-white transition-colors">Privacy Policy</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-tint/70 mb-3">Share Showcase</p>
+          <p class="text-[12.5px] text-rose-tint/75 mb-3">
+            Send this design catalog link to a couple or family to choose their favorite card.
+          </p>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <a id="footer-wa-share"
+               href="https://wa.me/?text=Explore%20our%20Royal%20E-Invites%20wedding%20invitation%20designs"
+               target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-crimson text-white text-[11.5px] font-semibold hover:bg-blush transition-colors">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.88.52 3.7 1.51 5.29L2 22l4.85-1.48A9.97 9.97 0 0 0 12.03 22C17.55 22 22 17.52 22 12S17.55 2 12.03 2zm5.79 14.13c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.27-.3.6-.38.8-.38h.58c.18 0 .43-.07.68.52.25.6.85 2.08.92 2.23.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.08 1.15 1.03 2.12 1.35 2.42 1.5.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.75.83 2.05.98.3.15.5.22.58.35.07.12.07.72-.17 1.4z"/>
+              </svg>
+              Share Catalog
+            </a>
+            <button id="footer-copy-btn" type="button"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-rose-tint/30 text-rose-soft text-[11.5px] font-semibold hover:bg-white/10 transition-colors cursor-pointer">
+              Copy Site Link
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-9 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11.5px] text-rose-tint/65">
+        <p>&copy; 2026 Royal E-Invites. All rights reserved.</p>
+        <p>Crafted for modern digital wedding celebrations</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MOBILE PHONE PREVIEW MODAL                                            -->
+  <!-- ===================================================================== -->
+  <div id="preview-modal" class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="modal-design-title">
+    <div class="phone-frame">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-crimson-deep text-white border-b border-crimson/40">
+        <div class="min-w-0">
+          <p id="modal-design-number" class="text-[9.5px] uppercase tracking-[0.2em] text-rose-tint/85 font-semibold">Design</p>
+          <p id="modal-design-title" class="text-[12.5px] font-medium truncate">Invitation Preview</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="modal-book-btn" type="button"
+                  class="px-2.5 py-1 rounded-full bg-white text-crimson-deep text-[10px] font-bold tracking-wider uppercase hover:bg-rose-soft transition-colors cursor-pointer">
+            Book Now
+          </button>
+          <a id="modal-open-tab" href="./" target="_blank" rel="noopener noreferrer"
+             class="px-2.5 py-1 rounded-full bg-crimson text-white text-[10px] font-semibold tracking-wider uppercase hover:bg-blush transition-colors">
+            Full
+          </a>
+          <button id="modal-close-btn" type="button" aria-label="Close preview"
+                  class="w-7 h-7 rounded-full border border-white/25 bg-white/10 flex items-center justify-center text-white hover:bg-white/20 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <iframe id="modal-iframe" title="Wedding invitation live mobile preview" class="w-full flex-1 border-0 bg-white"></iframe>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- QUICK BOOKING MODAL                                                   -->
+  <!-- ===================================================================== -->
+  <div id="booking-modal" class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title">
+    <div class="w-full max-w-[430px] rounded-3xl bg-white border border-rose-border shadow-[0_28px_70px_rgba(32,12,18,0.45)] overflow-hidden">
+      <div class="px-6 py-4 bg-crimson-deep text-white flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.2em] text-rose-tint/85 font-semibold">Royal E-Invites Booking</p>
+          <h3 id="booking-modal-title" class="font-serif text-[22px] font-semibold leading-tight mt-0.5">Book Your Invitation</h3>
+        </div>
+        <button id="booking-close-btn" type="button" aria-label="Close booking form"
+                class="w-8 h-8 rounded-full border border-white/25 bg-white/10 flex items-center justify-center text-white hover:bg-white/20 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="booking-form" class="p-6 space-y-4">
+        <div>
+          <label for="booking-design-select" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-crimson-deep mb-1.5">
+            Selected Design
+          </label>
+          <select id="booking-design-select"
+                  class="w-full rounded-xl border border-rose-border bg-pearl px-3.5 py-2.5 text-[13px] font-medium text-ink focus:outline-none focus:border-crimson"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="booking-couple-input" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-muted mb-1.5">
+              Couple Names (Optional)
+            </label>
+            <input id="booking-couple-input" type="text" placeholder="e.g. Rohan &amp; Ishita"
+                   class="w-full rounded-xl border border-rose-border bg-white px-3.5 py-2.5 text-[13px] text-ink focus:outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="booking-date-input" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-muted mb-1.5">
+              Wedding Date (Optional)
+            </label>
+            <input id="booking-date-input" type="text" placeholder="e.g. 12 Dec 2026"
+                   class="w-full rounded-xl border border-rose-border bg-white px-3.5 py-2.5 text-[13px] text-ink focus:outline-none focus:border-crimson" />
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-rose-soft/80 border border-rose-border px-4 py-3 flex items-center justify-between gap-2 text-[12px]">
+          <span class="text-muted">Studio Contact</span>
+          <a href="tel:+918329776361" class="font-semibold text-crimson-deep hover:underline">+91 83297 76361</a>
+        </div>
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <button type="submit"
+                  class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-crimson text-white text-[12px] font-semibold tracking-[0.08em] uppercase shadow-sm hover:bg-crimson-dark transition-colors cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.88.52 3.7 1.51 5.29L2 22l4.85-1.48A9.97 9.97 0 0 0 12.03 22C17.55 22 22 17.52 22 12S17.55 2 12.03 2zm5.79 14.13c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.27-.3.6-.38.8-.38h.58c.18 0 .43-.07.68.52.25.6.85 2.08.92 2.23.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.08 1.15 1.03 2.12 1.35 2.42 1.5.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.75.83 2.05.98.3.15.5.22.58.35.07.12.07.72-.17 1.4z"/>
+            </svg>
+            Send Order on WhatsApp
+          </button>
+          <a href="tel:+918329776361"
+             class="inline-flex items-center justify-center px-4 py-3 rounded-full border border-rose-border bg-white text-crimson-deep text-[12px] font-semibold uppercase hover:bg-rose-soft transition-colors">
+            Call
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./studio-engine/themes.js?v=20261127c"></script>
+  <script src="./designs.js?v=20261127c"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const designs = Array.isArray(window.WEDDING_DESIGNS) ? window.WEDDING_DESIGNS : [];
+      const contact = window.STUDIO_CONTACT || {
+        brand: 'Royal E-Invites',
+        phoneDisplay: '+91 83297 76361',
+        phoneRaw: '918329776361'
+      };
+
+      const grid = document.getElementById('designs-grid');
+      const filterBar = document.getElementById('filter-bar');
+      const modal = document.getElementById('preview-modal');
+      const modalIframe = document.getElementById('modal-iframe');
+      const modalNumber = document.getElementById('modal-design-number');
+      const modalTitle = document.getElementById('modal-design-title');
+      const modalOpenTab = document.getElementById('modal-open-tab');
+      const modalBookBtn = document.getElementById('modal-book-btn');
+      const modalCloseBtn = document.getElementById('modal-close-btn');
+
+      const bookingModal = document.getElementById('booking-modal');
+      const bookingCloseBtn = document.getElementById('booking-close-btn');
+      const bookingForm = document.getElementById('booking-form');
+      const bookingDesignSelect = document.getElementById('booking-design-select');
+      const bookingCoupleInput = document.getElementById('booking-couple-input');
+      const bookingDateInput = document.getElementById('booking-date-input');
+
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+
+      let activeCategory = 'All';
+      let previewedDesignId = designs[0]?.id || '';
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+      }
+
+      async function copyTextToClipboard(text) {
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('Clipboard unavailable');
+          }
+        } catch (err) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+      }
+
+      function resolveDesignUrl(relativePath) {
+        return new URL(relativePath, window.location.href).href;
+      }
+
+      function buildWhatsAppShareHref(design) {
+        const fullUrl = resolveDesignUrl(design.path);
+        const text = `${design.shareMessage || design.title} ${fullUrl}`;
+        return `https://wa.me/?text=${encodeURIComponent(text)}`;
+      }
+
+      function buildBookingWhatsAppHref(design, coupleNames, weddingDate) {
+        const priceSuffix = design.price ? ` (${design.price})` : '';
+        const lines = [
+          `Hello ${contact.brand}! I would like to book a digital wedding invitation:`,
+          `• Template: ${design.number} — ${design.title}${priceSuffix}`,
+          `• Demo Link: ${resolveDesignUrl(design.path)}`
+        ];
+        if (coupleNames) lines.push(`• Couple Names: ${coupleNames}`);
+        if (weddingDate) lines.push(`• Wedding Date: ${weddingDate}`);
+        lines.push('Please share pricing & next steps for customization.');
+        return `https://wa.me/${contact.phoneRaw}?text=${encodeURIComponent(lines.join('\n'))}`;
+      }
+
+      function populateBookingSelect() {
+        if (!bookingDesignSelect) return;
+        bookingDesignSelect.innerHTML = designs
+          .map((d) => `<option value="${d.id}">${d.number} — ${d.title}${d.price ? ` (${d.price})` : ''}</option>`)
+          .join('');
+      }
+
+      function openBookingModal(designId) {
+        if (!bookingModal) return;
+        if (designId && bookingDesignSelect) bookingDesignSelect.value = designId;
+        bookingModal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeBookingModal() {
+        if (!bookingModal) return;
+        bookingModal.classList.remove('open');
+        if (!modal?.classList.contains('open')) {
+          document.body.style.overflow = '';
+        }
+      }
+
+      function renderPreviewVisual(design) {
+        const hoverLayer = design.previewVideo ? `
+          <video class="hover-motion-video absolute inset-0 z-10 w-full h-full object-cover object-center opacity-0 transition-opacity duration-300 pointer-events-none"
+                 muted loop playsinline preload="none" data-src="${design.previewVideo}"></video>
+        ` : '';
+
+        if (design.previewType === 'opening' && design.previewImage) {
+          const t = design.theme || {};
+          return `
+            <button type="button" data-preview-id="${design.id}" aria-label="Preview ${design.title}"
+                    class="group relative aspect-[2/3] w-full overflow-hidden bg-rose-soft block cursor-pointer text-left">
+              <img src="${design.previewImage}" alt="${design.previewAlt || design.title}"
+                   class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+              ${hoverLayer}
+              ${t.main ? `
+                <div class="static-caption absolute bottom-3 right-3 z-20 flex items-center -space-x-1 bg-white/90 backdrop-blur-xs px-1.5 py-1 rounded-full border border-rose-border/70 shadow-2xs transition-opacity duration-200" title="Theme Color Palette">
+                  <span class="w-3.5 h-3.5 rounded-full border border-white" style="background:${t.main}"></span>
+                  <span class="w-3.5 h-3.5 rounded-full border border-white" style="background:${t.gold}"></span>
+                  <span class="w-3.5 h-3.5 rounded-full border border-white" style="background:${t.accent}"></span>
+                  <span class="w-3.5 h-3.5 rounded-full border border-gray-200" style="background:${t.bg1}"></span>
+                </div>` : ''}
+            </button>
+          `;
+        }
+
+        if (design.previewType === 'image' && design.previewImage) {
+          const objPos = design.previewObjectPos || 'object-center';
+          const heading = design.previewHeading || design.title;
+          const subheading = design.previewSubheading || design.category;
+          const monogram = design.previewMonogram || 'S&A';
+          return `
+            <button type="button" data-preview-id="${design.id}" aria-label="Preview ${design.title}"
+                    class="group relative aspect-[2/3] w-full overflow-hidden bg-rose-soft block cursor-pointer text-left">
+              <img src="${design.previewImage}" alt="${design.previewAlt || design.title}"
+                   class="w-full h-full object-cover ${objPos} transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+              ${hoverLayer}
+              <div class="static-caption absolute inset-0 bg-gradient-to-t from-[#3b0a14]/78 via-[#3b0a14]/15 to-transparent transition-opacity duration-200"></div>
+              <div class="static-caption absolute bottom-3.5 left-4 right-4 z-20 flex items-end justify-between gap-2 text-white transition-opacity duration-200">
+                <div>
+                  <p class="font-serif italic text-[22px] leading-none drop-shadow">${heading}</p>
+                  <p class="text-[9.5px] tracking-[0.22em] uppercase opacity-90 mt-1">${subheading}</p>
+                </div>
+                <span class="w-10 h-10 rounded-full bg-white/95 border border-rose-border text-crimson font-serif italic font-semibold text-[13px] flex items-center justify-center shadow shrink-0">
+                  ${monogram}
+                </span>
+              </div>
+            </button>
+          `;
+        }
+
+        return `
+          <div class="relative aspect-[2/3] w-full overflow-hidden bg-gradient-to-br from-[#fdf2f4] via-[#f9e3e7] to-[#f4d4da] flex items-center justify-center p-5">
+            <div class="w-[150px] h-[165px] rounded-t-[75px] rounded-b-xl bg-white border border-crimson/25 shadow-[0_14px_28px_rgba(99,17,32,0.12)] flex flex-col items-center justify-center px-3 text-center">
+              <span class="w-6 h-6 rounded-full bg-rose-soft text-crimson flex items-center justify-center mb-2">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                  <path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>
+                </svg>
+              </span>
+              <p class="text-[7.5px] tracking-[0.22em] uppercase text-crimson font-semibold">Sample Template</p>
+              <p class="font-serif italic text-[17px] text-crimson-deep leading-tight mt-0.5">Classic Arch</p>
+              <p class="text-[7.5px] tracking-[0.18em] uppercase text-muted mt-1.5">Gatefold &amp; Map</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderFilterPills() {
+        const categories = ['All', ...new Set(designs.map((d) => d.category))];
+        const countLabel = `${designs.length} ${designs.length === 1 ? 'Design' : 'Designs'}`;
+        filterBar.innerHTML =
+          categories
+            .map((cat) => {
+              const activeCls = cat === activeCategory ? 'active' : 'bg-white text-muted border-rose-border hover:border-crimson/40 hover:text-crimson';
+              return `<button type="button" data-category="${cat}" class="filter-pill px-3.5 py-1.5 rounded-full border text-[11px] font-semibold tracking-wider uppercase cursor-pointer ${activeCls}">${cat}</button>`;
+            })
+            .join('') +
+          `<span class="px-3 py-1.5 rounded-full bg-rose-soft border border-rose-border text-crimson text-[11px] font-semibold">${countLabel}</span>`;
+
+        filterBar.querySelectorAll('button[data-category]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeCategory = btn.getAttribute('data-category');
+            renderFilterPills();
+            renderCards();
+          });
+        });
+      }
+
+      function renderCards() {
+        const filtered = activeCategory === 'All' ? designs : designs.filter((d) => d.category === activeCategory);
+        grid.innerHTML = filtered
+          .map((design) => {
+            return `
+              <article class="design-card rounded-3xl overflow-hidden flex flex-col">
+                <div class="design-preview-stage relative">
+                  ${renderPreviewVisual(design)}
+                  <div class="absolute top-3 left-3 z-20 flex items-center gap-2 pointer-events-none">
+                    <span class="px-2.5 py-0.5 rounded-full bg-white/95 border border-rose-border text-crimson-deep text-[9.5px] font-bold tracking-[0.12em] uppercase shadow-xs">
+                      ${design.number}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="p-4 xl:p-5 flex-1 flex flex-col">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-[9.5px] tracking-[0.14em] uppercase text-crimson font-semibold truncate">${design.subtitle}</p>
+                      <h3 class="font-serif text-[20px] xl:text-[22px] text-crimson-deep font-semibold mt-1 leading-snug">${design.title}</h3>
+                    </div>
+                    ${design.price ? `
+                      <div class="shrink-0 text-right rounded-xl bg-rose-soft border border-rose-border px-3 py-1.5">
+                        <p class="text-[8.5px] uppercase tracking-[0.12em] text-muted font-semibold leading-none">${design.priceLabel || 'Price'}</p>
+                        <p class="font-serif text-[18px] font-bold text-crimson-deep leading-none mt-1">${design.price}</p>
+                      </div>` : ''}
+                  </div>
+
+                  <div class="mt-auto pt-3.5 border-t border-rose-border/70 flex flex-col gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-book-id="${design.id}"
+                              class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full bg-crimson text-white text-[10.5px] font-semibold tracking-[0.08em] uppercase shadow-xs hover:bg-crimson-dark transition-colors cursor-pointer">
+                        ${design.price ? `Book Now (${design.price})` : 'Book Now'}
+                      </button>
+                      <a href="${buildWhatsAppShareHref(design)}" target="_blank" rel="noopener noreferrer"
+                         aria-label="Share ${design.title} on WhatsApp" title="Share Demo on WhatsApp"
+                         class="w-8.5 h-8.5 shrink-0 rounded-full border border-rose-border bg-white text-crimson flex items-center justify-center hover:bg-rose-soft transition-colors">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.88.52 3.7 1.51 5.29L2 22l4.85-1.48A9.97 9.97 0 0 0 12.03 22C17.55 22 22 17.52 22 12S17.55 2 12.03 2zm5.79 14.13c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.27-.3.6-.38.8-.38h.58c.18 0 .43-.07.68.52.25.6.85 2.08.92 2.23.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.08 1.15 1.03 2.12 1.35 2.42 1.5.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.75.83 2.05.98.3.15.5.22.58.35.07.12.07.72-.17 1.4z"/>
+                        </svg>
+                      </a>
+                      <button type="button" data-copy-id="${design.id}"
+                              aria-label="Copy link for ${design.title}" title="Copy Demo Link"
+                              class="w-8.5 h-8.5 shrink-0 rounded-full border border-rose-border bg-white text-muted flex items-center justify-center hover:bg-rose-soft hover:text-crimson transition-colors cursor-pointer">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <a href="${design.path}"
+                         class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full border border-crimson/35 bg-rose-soft/65 text-crimson-deep text-[10.5px] font-semibold tracking-[0.06em] uppercase hover:bg-rose-soft transition-colors">
+                        Open Demo
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </a>
+                      <button type="button" data-preview-id="${design.id}"
+                              aria-label="Mobile preview ${design.title}" title="Mobile Preview"
+                              class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full border border-rose-border bg-white text-crimson-deep text-[10.5px] font-semibold uppercase hover:bg-rose-soft transition-colors cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-crimson" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                          <rect x="7" y="2" width="10" height="20" rx="2"/>
+                          <path d="M11 18h2" stroke-linecap="round"/>
+                        </svg>
+                        Preview
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        grid.querySelectorAll('button[data-book-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openBookingModal(btn.getAttribute('data-book-id'));
+          });
+        });
+
+        grid.querySelectorAll('button[data-preview-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = designs.find((d) => d.id === btn.getAttribute('data-preview-id'));
+            if (target) openPreviewModal(target);
+          });
+        });
+
+        grid.querySelectorAll('button[data-copy-id]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const target = designs.find((d) => d.id === btn.getAttribute('data-copy-id'));
+            if (!target) return;
+            await copyTextToClipboard(resolveDesignUrl(target.path));
+            showToast(`${target.number} link copied`);
+          });
+        });
+
+        grid.querySelectorAll('.design-preview-stage').forEach((stage) => {
+          const vid = stage.querySelector('video.hover-motion-video');
+          if (!vid) return;
+          stage.addEventListener('mouseenter', () => {
+            if (!vid.src && vid.dataset.src) vid.src = vid.dataset.src;
+            vid.currentTime = 0;
+            vid.play().catch(() => {});
+            stage.classList.add('is-playing');
+          });
+          stage.addEventListener('mouseleave', () => {
+            stage.classList.remove('is-playing');
+            vid.pause();
+            try { vid.currentTime = 0; } catch (e) {}
+          });
+        });
+      }
+
+      function renderMotionStrip() {
+        const strip = document.getElementById('motion-strip');
+        const section = document.getElementById('motion');
+        if (!strip || !section) return;
+
+        strip.innerHTML = designs
+          .map((d) => `
+            <button type="button" data-motion-preview="${d.id}" aria-label="Preview ${d.number} ${d.title}"
+                    class="motion-reel-card group relative w-[74%] sm:w-[calc((100%-16px)/2)] lg:w-[calc((100%-60px)/4)] shrink-0 snap-start rounded-[26px] border-[6px] border-[#1c1115] bg-[#1c1115] shadow-[0_14px_34px_rgba(32,12,18,0.22)] overflow-hidden text-left cursor-pointer hover:-translate-y-1 transition-transform duration-300 flex flex-col">
+              <div class="relative w-full aspect-[9/14] overflow-hidden bg-rose-soft">
+                <video class="motion-reel-video w-full h-full object-cover object-center"
+                       muted loop playsinline preload="none" poster="${d.motionPoster || d.previewImage || ''}" data-src="${d.previewVideo || ''}"></video>
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 border border-rose-border text-crimson-deep text-[9px] font-bold tracking-[0.12em] uppercase shadow-2xs pointer-events-none">
+                  ${d.number}
+                </span>
+                <span class="motion-play-pill absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1c1115]/75 text-white text-[8.5px] font-semibold tracking-[0.08em] uppercase backdrop-blur-xs transition-opacity duration-200 pointer-events-none">
+                  <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                  Hover
+                </span>
+              </div>
+              <div class="w-full px-3 py-2 bg-[#1c1115] text-white flex items-center justify-between gap-2 pointer-events-none">
+                <p class="font-serif text-[14px] leading-tight truncate">${d.title}</p>
+                <span class="text-[8.5px] tracking-[0.12em] uppercase text-rose-tint/80 shrink-0">Tap</span>
+              </div>
+            </button>
+          `)
+          .join('');
+
+        strip.querySelectorAll('button[data-motion-preview]').forEach((btn) => {
+          const vid = btn.querySelector('video.motion-reel-video');
+          btn.addEventListener('click', () => {
+            const target = designs.find((d) => d.id === btn.getAttribute('data-motion-preview'));
+            if (target) openPreviewModal(target);
+          });
+          if (vid) {
+            btn.addEventListener('mouseenter', () => {
+              if (!vid.src && vid.dataset.src) vid.src = vid.dataset.src;
+              vid.currentTime = 0;
+              vid.play().catch(() => {});
+              btn.classList.add('is-playing');
+            });
+            btn.addEventListener('mouseleave', () => {
+              btn.classList.remove('is-playing');
+              vid.pause();
+              try { vid.currentTime = 0; } catch (e) {}
+            });
+          }
+        });
+
+        const stepPx = () => Math.max(260, strip.clientWidth);
+        document.getElementById('motion-prev')?.addEventListener('click', () => {
+          strip.scrollBy({ left: -stepPx(), behavior: 'smooth' });
+        });
+        document.getElementById('motion-next')?.addEventListener('click', () => {
+          strip.scrollBy({ left: stepPx(), behavior: 'smooth' });
+        });
+      }
+
+      function openPreviewModal(design) {
+        previewedDesignId = design.id;
+        modalNumber.textContent = design.price ? `${design.number} • ${design.price}` : design.number;
+        modalTitle.textContent = design.title;
+        modalOpenTab.href = design.path;
+        modalIframe.src = design.path;
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closePreviewModal() {
+        modal.classList.remove('open');
+        if (!bookingModal?.classList.contains('open')) {
+          document.body.style.overflow = '';
+        }
+        setTimeout(() => {
+          if (!modal.classList.contains('open')) modalIframe.src = 'about:blank';
+        }, 250);
+      }
+
+      modalBookBtn?.addEventListener('click', () => {
+        closePreviewModal();
+        openBookingModal(previewedDesignId);
+      });
+
+      modalCloseBtn?.addEventListener('click', closePreviewModal);
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) closePreviewModal();
+      });
+
+      bookingCloseBtn?.addEventListener('click', closeBookingModal);
+      bookingModal?.addEventListener('click', (e) => {
+        if (e.target === bookingModal) closeBookingModal();
+      });
+
+      bookingForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const selected = designs.find((d) => d.id === bookingDesignSelect?.value) || designs[0];
+        if (!selected) return;
+        const coupleNames = bookingCoupleInput?.value.trim() || '';
+        const weddingDate = bookingDateInput?.value.trim() || '';
+        const waHref = buildBookingWhatsAppHref(selected, coupleNames, weddingDate);
+        window.open(waHref, '_blank', 'noopener,noreferrer');
+        closeBookingModal();
+        showToast(`Opening WhatsApp for ${selected.number}`);
+      });
+
+      document.getElementById('header-book-btn')?.addEventListener('click', () => openBookingModal(designs[0]?.id));
+      document.getElementById('contact-book-btn')?.addEventListener('click', () => openBookingModal(designs[0]?.id));
+      document.getElementById('copy-phone-btn')?.addEventListener('click', async () => {
+        await copyTextToClipboard(contact.phoneDisplay);
+        showToast('Contact number copied');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (bookingModal?.classList.contains('open')) closeBookingModal();
+          else if (modal?.classList.contains('open')) closePreviewModal();
+        }
+      });
+
+      mobileMenuBtn?.addEventListener('click', () => {
+        const isHidden = mobileMenu.classList.toggle('hidden');
+        mobileMenuBtn.setAttribute('aria-expanded', String(!isHidden));
+      });
+      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          mobileMenu.classList.add('hidden');
+          mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      const footerWa = document.getElementById('footer-wa-share');
+      if (footerWa) {
+        footerWa.href = `https://wa.me/?text=${encodeURIComponent(`Explore our Royal E-Invites wedding invitation collection: ${window.location.href}`)}`;
+      }
+      document.getElementById('footer-copy-btn')?.addEventListener('click', async () => {
+        await copyTextToClipboard(window.location.href);
+        showToast('Showcase link copied');
+      });
+
+      populateBookingSelect();
+      renderMotionStrip();
+      renderFilterPills();
+      renderCards();
+    })();
+  </script>
+</body>
+</html>
