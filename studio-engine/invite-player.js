@@ -426,18 +426,18 @@
         <div class="invite-controls">
           <div class="invite-controls-group">
             ${inIframe ? '' : `
-              <a href="../#designs" class="ctrl-pill" title="Back to Designs Catalog">
+              <a href="https://royal-einvites.vercel.app/" class="ctrl-pill" title="Open Royal E-Invites">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>Catalog</span>
               </a>
             `}
           </div>
           <div class="invite-controls-group">
-            <button id="sim-replay" type="button" class="ctrl-pill" title="Replay Opening Animation">
+            <button id="sim-replay" type="button" class="ctrl-pill" title="Replay Opening Animation" aria-label="Replay Opening Animation">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>Replay</span>
             </button>
-            <button id="sim-sound" type="button" class="ctrl-pill" title="Toggle Wedding Melody">
+            <button id="sim-sound" type="button" class="ctrl-pill" title="Toggle Wedding Melody" aria-label="Toggle Wedding Melody">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
               <span id="sim-sound-label">Sound Off</span>
             </button>

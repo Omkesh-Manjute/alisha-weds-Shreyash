@@ -76,7 +76,7 @@ body.thumb-mode .open-hint-wrap {
 .invite-controls-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   pointer-events: auto;
 }
 
@@ -84,9 +84,9 @@ body.thumb-mode .open-hint-wrap {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 11px;
+  padding: 5px 8px;
   border-radius: 9999px;
-  font-size: 10px;
+  font-size: 8px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -98,6 +98,30 @@ body.thumb-mode .open-hint-wrap {
   cursor: pointer;
   text-decoration: none;
   transition: background 0.2s ease, transform 0.2s ease;
+}
+
+#sim-replay,
+#sim-sound {
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  padding: 0;
+}
+
+#sim-replay span {
+  display: none;
+}
+
+#sim-sound-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .ctrl-pill:hover {
